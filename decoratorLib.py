@@ -1,94 +1,66 @@
-class DecoratorClass:
-    def __init__(self, enforcer):
-        self.enforcer = enforcer
+from typing import Any
+
+
+class DecoratorClass: 
+    #initialize
+    def __init__(self, mapping):
+        pass
+    def __call__(self, target):
+        #traverse through target, check what is in mapping
+        # depending on mapping, replace it with own def using qual_name
+        @property
+        
     
-    def __call__(self, cls):
-        #initialize
-        def init_dec(init_func):
-            def __init_wrapper__(self, *args, **kwargs):
-                print("Initialize ")
-                init_func(self, args, kwargs)
-                print("initialize completed")
-            return __init_wrapper__
-        
-        
-        
-        #adding argument to function
-        def add_arg(func):
-            def wrapper(*args, arg=False, **kwargs):
-                if arg:
-                    print('adding argument')
-                return func(*args, **kwargs)
-            return wrapper
-        
-        #  update function call
-        # def prop_dec(func):
-        #     def prop_wrapper(self, *args, **kwargs):
-        #         print("function called")
-        #         res = func(self, *args, **kwargs)
-        #         print("func call completed")
-        #         return res
-        #     return prop_wrapper
-        
-        # add function
-        def new_method(self, func_new):
-            print('adding function')
-            def method_wrapper(*args, **kwargs):
-                return func_new(*args, **kwargs)
-            setattr(cls, 'added function', method_wrapper)
+    def init_dec(init_func):
+        def __init_wrapper__(cls, *args, **kwargs):
+            print("Initialize ")
+            x = init_func(cls, args, kwargs)
+            print("initialize completed")
+            return x
+        return __init_wrapper__
+         
+    #adding argument to function
+    def add_arg(cls, func):
+        def wrapper(*args, arg=False, **kwargs):
+            if arg:
+                print('adding argument')
+            return func(*args, **kwargs)
+        cls.func = wrapper
+        return wrapper           
+    
+    # add attr
+    def new_attr(args):
+        print('adding attribute')
+        def new_attr_dec(cls):
+            for arg in args:
+                def get_attr(self, arg):
+                    return getattr(self, arg)
+                def set_attr(self, val, arg):
+                    setattr(self, arg, set_attr)
+                prop = property(get_attr, set_attr)
+                setattr(cls, arg, prop)
+                setattr(cls, arg, None)
             print('added function')
-            return method_wrapper
-            #return cls
+            return cls
+        return new_attr_dec 
+
+  
+# update function call
+    def func_dec(func):
+        def func_wrapper(cls, *args, **kwargs):
+            print("function called")
+            res = func(cls, *args, **kwargs)
+            print("func call completed")
+            return res
+        return func_wrapper
         
-        #add attribute
-        def add_attr(name, attr_new):
-            print('adding attribute')
-            setattr(cls, name, attr_new)
-            print('added attribute')
-            return attr_new  
-        
-        ''' #change getattribute
-        def change_get_attr(self, name):
-            orig = cls.__getattribute__
-            def wrapper(self, name):
-                print('getattribute change')
-                return orig(self,name)
-            return wrapper'''
-        
-        #add property
-        def add_prop(prop_getter, prop_setter):
-            # def prop_getter(self):
-            #     return self.property
-            # def prop_setter(self, f):
-            #     self.property = f
-            setattr(cls, 'new_prop', property(prop_getter, prop_setter))
-        
-        #delete 
-        def __del_wrapper__(self):
-            print('deleting instance')
-            cls.__del__(self)
-            print('deleted instance')
-            
-        cls.__init__ = init_dec(cls.__init__)
-        #cls.func_dec = func_dec(cls.func_dec)
-        for func in dir(cls):
-            print('inf ucntion')
-            if func.startswith('__'):
-                continue
-            cls.func = func_dec(func)
-        cls.new_method = new_method
-        
-       # cls.__getattribute__ = change_get_attr
-        cls.add_attr = add_attr
-        return cls
-    
-    # update function call
-        def func_dec(func):
-            def func_wrapper(self, *args, **kwargs):
-                print("function called")
-                res = func(self, *args, **kwargs)
-                print("func call completed")
-                return res
-            return func_wrapper
-        
-    
+# add function
+    def new_method(cls):
+        print('adding function')
+        def new_method_dec(func):
+            def method_wrapper(*args, **kwargs):
+                return func(*args, **kwargs)
+            setattr(cls, func.__name__, method_wrapper)
+            print('added function')
+            return func
+        return new_method_dec   
