@@ -1,3 +1,4 @@
+import types
 class Instrument:
     def __init__(self, mapping):
         self.mp = mapping
@@ -5,6 +6,25 @@ class Instrument:
     def __call__(self, target):
         def instr(x):
             print("under construction")
+            if isinstance(x, types.MethodType):
+                print('it is a instance method')
+                #implement logic for instance method
+                
+            elif isinstance(x, classmethod):
+                print('it is a class method')
+                #implement logic for class method
+
+            elif isinstance(x, property):
+                print('it is a property')
+                #implement logic for property
+
+            elif hasattr(target, str(x)):
+                print('it is an attribute')
+                #implement logic for attribute
+                
+            else:
+                print('it is none of the above')
+                    
             return x
         
         for e in (dir(target) and self.mp):

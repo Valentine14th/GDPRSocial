@@ -1,0 +1,6 @@
+class InstrMapping:
+    def __init__(self, str, arg, kw, event):
+        self.mapping = {}    
+    
+    def process(cls, *args, **kwargs):
+        self.mapping = {cls.__qualname__: [args, kwargs]}

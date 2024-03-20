@@ -8,8 +8,9 @@ class DecoratorClass:
     def __call__(self, target):
         #traverse through target, check what is in mapping
         # depending on mapping, replace it with own def using qual_name
-        @property
-        
+        #@property
+        pass
+
     
     def init_dec(init_func):
         def __init_wrapper__(cls, *args, **kwargs):
