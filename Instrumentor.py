@@ -5,7 +5,7 @@ class Instrument:
         
     def __call__(self, target):
         def instr(x):
-            print("under construction")
+            #print("under construction")
             if isinstance(x, types.MethodType):
                 print('it is a instance method')
                 #implement logic for instance method
@@ -26,6 +26,14 @@ class Instrument:
                 print('it is none of the above')
                     
             return x
+        
+        def __getattribute__(self, name):
+            #log
+            object.__getattribute__(self, name)
+        
+        def __setattribute__(self, name, val):
+            #setattr logic
+            object.__setattribute__(self, name, val)
         
         for e in (dir(target) and self.mp):
             x = getattr(target, e)

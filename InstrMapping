@@ -1,6 +1,23 @@
 class InstrMapping:
-    def __init__(self, str, arg, kw, event):
+    def __init__(self):
         self.mapping = {}    
     
-    def process(cls, *args, **kwargs):
+    def process(self, cls, *args, **kwargs):
         self.mapping = {cls.__qualname__: [args, kwargs]}
+        
+class Foo:
+    def __init__(self):
+        self.name = 'hello'
+    def foos():
+        print ('method')
+    x = 5
+    @property
+    def name(self):
+        return self.__name
+    @name.setter
+    def name(self, value):
+        self.__name = value
+
+a = InstrMapping()
+b = Foo()
+a.process(b, 1,2,'st', {'key':6})
