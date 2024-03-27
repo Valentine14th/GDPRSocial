@@ -55,6 +55,7 @@ class Instrument:
             x = getattr(target, expr)
             instrument_x = instr(x)
             setattr(target, expr, instrument_x)
+            # todo: setattr(target, '__getattribute__', ....)
             
         return target
             
