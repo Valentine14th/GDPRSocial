@@ -31,9 +31,9 @@ class Instrument:
             #logic
             object.__getattribute__(self, name)
         
-        def __setattribute__(self, name, val):
-            #setattr logic
-            object.__setattribute__(self, name, val)
+        def __setattr__(self, name, val):
+            #setattr logic - no setattribute 
+            object.__setattr__(self, name, val)
         
         for expr in dir(target) and (target.__class__ + '.' + expr ) in self.mp:
             x = getattr(target, expr)
