@@ -1,20 +1,21 @@
-from instrlib.instrumentor import Instrument
-from instrMapping import InstrMapping
-from event import Simple
+from instrumentor import Instrument
+from event import *
+from logger import *
+#mapping can return 1/multiple events
+# mapping = InstrMapping(
+#     {
+#         ('Foo', 'func'): Simple('Func'),
+#         #('Foo', 'name'): Simple('Name'),
+#         #('Foo', 'name'): Args('name', 'args'),
+#         ('Foo', 'name'): MapArgs('Name', lambda x : x +' 1', 'arg2'),
+#         #('Foo.SubclassFoo', 'func2'): Event('Subclass').Simple().with_kargs('arg', {'k':5}),
+#         ('Foo', 'x'):Simple(5),
+#         ('Foo.SubclassFoo', 'name2'):FilterArgs('Subclass', lambda x:x if x == 'k' else None, 'arkg,', k=5, j=6)
 
-mapping = InstrMapping(
-    {
-        ('Foo', 'func'): Simple('Func'),
-        #('Foo', 'name'): Simple('Name'),
-        ('Foo', 'name'): Simple('Name').map_args((lambda x : ('1', x)), 'arg'),
-        ('Foo.SubclassFoo', 'func2'): Simple('Subclass').with_kargs('arg', {'k':5}),
-        ('Foo', 'x'):Simple(5),
-        ('Foo.SubclassFoo', 'name2'):Simple('Subclass').filter_kargs(lambda x: {x} if x == 'k' else None, k=5, j=6)
-
-    }
-)
-
-@Instrument(mapping)
+#     }
+# )
+logger = Logger(event_mapping, schema)
+@Instrument(mapping, logger)
 #example class to be decorated
 class Foo:
     def __init__(self):
@@ -44,6 +45,7 @@ class Foo:
         def func2(self):
             print('func2')
             return '3'
+        y = 1
         @property
         def name2(self):
             return self.__name2
@@ -73,3 +75,4 @@ print()
 print(c.func2(), '\n')
 print(b.x, '\n')
 print(c.name2, '\n')
+print(c.y)

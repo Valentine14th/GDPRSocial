@@ -1,4 +1,4 @@
-from instrlib.instrumentor import Instrument
+from instrumentor import Instrument
 
 class InstrMapping:
     
@@ -13,6 +13,8 @@ class InstrMapping:
         self.mapping[(qualname, argname)] = f
     
     def __getitem__(self, key):
+        if key not in self.mapping:
+            print(f'key {key} is not in the mapping of instrmapping')
         return self.mapping[key]
 
     def __iter__(self):
