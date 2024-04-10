@@ -1,3 +1,6 @@
+from typing import Any
+
+
 class Event:
     #kwargs not needed
     def __init__(self, name, *args, **kwargs):
@@ -22,7 +25,26 @@ class Event:
         yield self.name            
     # should return logger class: 
 
-class Simple(Event):
+
+class Generic(Event):
+    
+    def __init__(self, name, *args, **kwargs):
+        super().__init__(name, *args, **kwargs)
+    
+    def get_num_args(self):
+        return len(self.args)
+    
+    def get_num_kargs(self):
+        return len(self.kwargs)
+    
+    #apply every function 
+    #args are diff than init 
+    def __call__(self, name, *args, **kwargs):
+        #return Event(self.name)
+        return Event(self.name, [f(args, kwargs) for f in self.args], {n:f(args,kwargs) for (n,f) in self.kwargs.items()})
+                
+''' differnet version for call '''
+class Simple(Generic):
     def __init__(self, name, *args, **kwargs):
         super().__init__(name, *args, **kwargs)
         
@@ -30,7 +52,7 @@ class Simple(Event):
         #return Event(self.name)
         return Event(self.name)
     
-class Args(Event):
+class Args(Generic):
     def __init__(self, name, *args, **kwargs):
         super().__init__(name, *args, **kwargs)
     def __call__(self, name, *args, **kwargs):
@@ -50,13 +72,14 @@ class MapArgs(Event):
         mapped = [self.func(arg) for arg in self.args]
         return Event(self.name, self.func, *mapped, **self.kwargs)
 
+# filter on args and maybe keys
 class FilterArgs(Event):
     def __init__(self, name, func, *args, **kwargs):
         super().__init__(name, *args, **kwargs)
         self.func = func 
     def __call__(self, name, *args, **kwargs):
         filter_arg = [arg for arg in self.args if self.func(arg)]
-        filter_kwarg = {key: value for key, value in self.kwargs.items() if self.func(key)}
+        filter_kwarg = {key: value for key, value in self.kwargs.items() if self.func(value)}
         return Event(self.name, self.func, *filter_arg, **filter_kwarg)      
    
    

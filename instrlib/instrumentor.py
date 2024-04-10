@@ -18,12 +18,12 @@ class Instrument:
                 #print('x_name: ', x.__name__)
                 f = self.mp[(qualname,x.__name__)]
                 #print(f'decorating callable {x}')    
-                return self.decorate_function( x, f)
+                return self.decorate_function(x, f, target)
             elif isinstance(x, property):
                 #print('getter : ',self.mp[(qualname, x.fget.__name__)])
                 f = self.mp[(qualname, x.fget.__name__)]
                 #print(f'Decorating property {x}')
-                return self.decorate_property(x, f)
+                return self.decorate_property(x, f, target)
             else:
                 print('attribute called \n')
                 #overwrite_getattribute(target)
@@ -52,33 +52,33 @@ class Instrument:
         self.overwrite_setattribute(self,target)
         
         return target
-    
-    def decorate_function(self, x, f):
+    '''target added'''
+    def decorate_function(self, x, f, target):
         print('x in func is :' , x)
         print('f in func is: ', f ,' \n')
         def wrapper(*args, **kwargs):
             #logger should know whether it returns event or set of events
             #self.logger.log(f(args,kw))
-            self.logger.log(f(args,kwargs))
+            self.logger.log(f(args,kwargs), target)
             print('event: ', f(args, kwargs))
             return x(*args, **kwargs)
         return wrapper
     
     #same as above
-    def decorate_property(self, x, f):
+    def decorate_property(self, x, f, target):
         # print('x is :' , x)
         # print('f_get is: ', f)
         def getter_wrapper(*args, **kwargs):
             print('event getter:'  , f(*args, **kwargs))
-            self.logger.log(f(args,kwargs))
+            self.logger.log(f(args,kwargs), target)
             return x.fget(*args, **kwargs)
         def setter_wrapper(*args, **kwargs):
             print('event setter:'  , f(*args, **kwargs))
-            self.logger.log(f(args,kwargs))
+            self.logger.log(f(args,kwargs), target)
             return x.fset(*args, **kwargs)    
         def delete_wrapper(*args, **kwargs):            
             print('event deleter:'  , f(*args, **kwargs))
-            self.logger.log(f(args,kwargs))
+            self.logger.log(f(args,kwargs), target)
             return x.fdel(*args, **kwargs)
         return property(fget=getter_wrapper, fset=setter_wrapper, fdel=delete_wrapper)
     

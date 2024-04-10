@@ -14,6 +14,7 @@ mapping = InstrMapping(
     }
 )
 
+#shouldnt be needed 
 def create_event_mapping():
     e1 = Simple('Func')
     e2 = MapArgs('Name', lambda x: x + ' 1', 'arg2')
@@ -36,7 +37,7 @@ schema = Schema()
 schema.add(('Func'), [])
 schema.add(('Name'), [types.LambdaType, str])
 schema.add(('x'), [])
-schema.add(('Subclass'), [types.LambdaType, str,  str, str])
+schema.add(('Subclass'), [types.LambdaType, int])
 
 class Logger:
     def __init__(self, mapping, schema):
@@ -53,7 +54,7 @@ class Logger:
             if num_expected_args != num_actual_args:
                print(f"Event {name} has a different number of args than in the schema.")       
 
-    def log (self, events):
+    def log (self, events, target):
         for event in events:
             if event not in self.mapping:
                 print(f"Event {event} is not mapped.")
@@ -66,10 +67,13 @@ class Logger:
             schema_types = self.schema.get_types(event)
             #check that each argument has correct type
             for arg, arg_type in zip(mapped_event, schema_types):
-                if not isinstance(type(arg), type(arg_type)):
+                # type(arg) is arg_type
+                if type(arg) is not arg_type:
                     print(f"Type mismatch for event {event}. Expected {arg_type}, got {type(arg)}.")
                     break
             else:
+                #feed printing onto process 
+                #spawn whymon onto asyncio
                 print(f'Logged event: {event}')# with args {events.args} and kwargs {events.kwargs}")            
     
     def logattr(self, attr):
@@ -78,5 +82,5 @@ class Logger:
         else:
             print(f'attribute is not defined in schema or mapping, no logging')
             
-event_mapping = create_event_mapping()
-logger = Logger(event_mapping, schema)
+# event_mapping = create_event_mapping()
+logger = Logger(mapping, schema)
