@@ -1,31 +1,21 @@
 from instrumentor import Instrument
 from event import *
 from logger import *
-#mapping can return 1/multiple events
-# mapping = InstrMapping(
-#     {
-#         ('Foo', 'func'): Simple('Func'),
-#         #('Foo', 'name'): Simple('Name'),
-#         #('Foo', 'name'): Args('name', 'args'),
-#         ('Foo', 'name'): MapArgs('Name', lambda x : x +' 1', 'arg2'),
-#         #('Foo.SubclassFoo', 'func2'): Event('Subclass').Simple().with_kargs('arg', {'k':5}),
-#         ('Foo', 'x'):Simple(5),
-#         ('Foo.SubclassFoo', 'name2'):FilterArgs('Subclass', lambda x:x if x == 'k' else None, 'arkg,', k=5, j=6)
 
-#     }
-# )
-logger = Logger(event_mapping, schema)
+logger = Logger(mapping, schema)
 @Instrument(mapping, logger)
 #example class to be decorated
 class Foo:
     def __init__(self):
         self.name = 'hello'
-    def func(self):
+    def func(self, *arg, **kwargs):
         print ('method')
         def inner():
             print('inner')
         inner()
         return inner
+    def triv(self, *args, **kwargs):
+        print(args)
     x = 5
     @property
     def name(self):
@@ -42,7 +32,7 @@ class Foo:
     class SubclassFoo:
         def __init__(self):
             self.__name2 = 'hello2'
-        def func2(self):
+        def func2(self, *arg, **kwargs):
             print('func2')
             return '3'
         y = 1
@@ -64,7 +54,7 @@ c= Foo().SubclassFoo()
 #print(dir(mapping))
 # print(dir(b))
 print('--------------')            
-print(b.func(), '\n')
+print(b.func(3, l=11), '\n')
 print(b.name, '\n')
 print()
 b.name = 'newname'
@@ -72,7 +62,8 @@ print()
 print(b.name, '\n')
 del b.name
 print()
-print(c.func2(), '\n')
+print(b.triv(12, h=-3), '\n')
+print(c.func2(5,10,15, k=3, j=5), '\n')
 print(b.x, '\n')
 print(c.name2, '\n')
 print(c.y)

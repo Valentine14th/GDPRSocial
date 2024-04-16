@@ -1,10 +1,11 @@
 import types
+
 #from logger import *
 #instead of printing, call logger 
 class Instrument:
     def __init__(self, mapping, logger):
         #mapping should be included into logger
-        self.mp = mapping
+        self.mp = logger.mapping
         self.logger = logger
     
     def __call__(self, target):
@@ -55,30 +56,29 @@ class Instrument:
     '''target added'''
     def decorate_function(self, x, f, target):
         print('x in func is :' , x)
-        print('f in func is: ', f ,' \n')
+        #print('f in func is: ', f ,' \n')
         def wrapper(*args, **kwargs):
             #logger should know whether it returns event or set of events
             #self.logger.log(f(args,kw))
-            self.logger.log(f(args,kwargs), target)
-            print('event: ', f(args, kwargs))
+            self.logger.log(f(*args, **kwargs), target)
+            print('event: ', f(*args, **kwargs))
             return x(*args, **kwargs)
         return wrapper
     
-    #same as above
     def decorate_property(self, x, f, target):
         # print('x is :' , x)
         # print('f_get is: ', f)
         def getter_wrapper(*args, **kwargs):
             print('event getter:'  , f(*args, **kwargs))
-            self.logger.log(f(args,kwargs), target)
+            self.logger.log(f(*args, **kwargs), target)
             return x.fget(*args, **kwargs)
         def setter_wrapper(*args, **kwargs):
             print('event setter:'  , f(*args, **kwargs))
-            self.logger.log(f(args,kwargs), target)
+            self.logger.log(f(*args, **kwargs), target)
             return x.fset(*args, **kwargs)    
         def delete_wrapper(*args, **kwargs):            
             print('event deleter:'  , f(*args, **kwargs))
-            self.logger.log(f(args,kwargs), target)
+            self.logger.log(f(*args, **kwargs), target)
             return x.fdel(*args, **kwargs)
         return property(fget=getter_wrapper, fset=setter_wrapper, fdel=delete_wrapper)
     
