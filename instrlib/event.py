@@ -100,13 +100,20 @@ class multipleEvents(Event):
         return [Event(self.name, *list, **kwargs), Event(self.name, *args[1:], **dic)]
                  
 # filter on args and maybe keys
-class FilterArgs(Event):
-    def __init__(self, name, func, *args, **kwargs):
-        super().__init__(name, *args, **kwargs)
-        self.func = func 
-    def __call__(self, name, *args, **kwargs):
-        filter_arg = [arg for arg in self.args if self.func(arg)]
-        filter_kwarg = {key: value for key, value in self.kwargs.items() if self.func(value)}
-        return Event(self.name, self.func, *filter_arg, **filter_kwarg)      
+# class FilterArgs(Event):
+#     def __init__(self, name, func, *args, **kwargs):
+#         super().__init__(name, *args, **kwargs)
+#         self.func = func 
+#     def __call__(self, name, *args, **kwargs):
+#         filter_arg = [arg for arg in self.args if self.func(arg)]
+#         filter_kwarg = {key: value for key, value in self.kwargs.items() if self.func(value)}
+#         return Event(self.name, self.func, *filter_arg, **filter_kwarg)      
    
-   
+
+
+'''
+how event is supposed to look like:
+1. start with @
+2. after @ timestamp is needed
+3. after that 
+'''   
