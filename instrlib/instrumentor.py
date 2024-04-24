@@ -36,7 +36,7 @@ class Instrument:
         for expr in dir(target):
             if (target.__qualname__, expr) not in self.mp:
                 continue
-            print('expr: ', expr , '  targetQualname: ', target.__qualname__)
+            #print('expr: ', expr , '  targetQualname: ', target.__qualname__)
             x = getattr(target, expr)
             instrument_x = instr(x)    
             setattr(target, expr, instrument_x)          
@@ -44,7 +44,7 @@ class Instrument:
         #decorate subclasses 
         for attr_name, attr_value in target.__dict__.items():
             if isinstance(attr_value, type):
-                print('subclass: ', attr_name)
+                #print('subclass: ', attr_name)
                 decorated_cls = Instrument(self.mp,self.logger)(attr_value)
                 setattr(target, attr_name, decorated_cls)
         
@@ -55,7 +55,7 @@ class Instrument:
         return target
     '''target added'''
     def decorate_function(self, x, f, target):
-        print('x in func is :' , x)
+        #print('x in func is :' , x)
         #print('f in func is: ', f ,' \n')
         def wrapper(*args, **kwargs):
             #logger should know whether it returns event or set of events
