@@ -89,7 +89,7 @@ class Instrument:
                 if hasattr(cls, name):
                     if hasattr(cls, name) and not isinstance(getattr(cls, name), property) and not callable(getattr(cls, name)):
                         print(f"Custom __getattribute__ called for attribute '{name}'")
-                        instr.logger.logattr(name)
+                        instr.logger.logattr(name, self)
                     # Logic to override __getattribute__
                     # Check for whether property and function: if yes just return 
                     # Else check for in mapping if yes: return log, later getattr

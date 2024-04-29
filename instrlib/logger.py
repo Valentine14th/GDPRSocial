@@ -30,7 +30,7 @@ def generateMapping(num):
     else:
         mapping = InstrMapping(
             {
-                ('Foo', 'func'): Args(b'@0'),
+                ('Foo', 'func'): Simple(b'@4'),
                 ('Foo', 'name'): Simple(b'@1', 'x', ),
                 ('Foo', 'triv'): Simple(b'@2 p(1) p(2) p(6)', lambda *lists, **dic: lists[0].x, lambda *lists, **dic:lists[1]),
                 ('Foo.SubclassFoo', 'func2'): Simple(b'@3', 1,3),
@@ -55,11 +55,14 @@ def generateSchema(schema, num):
         schema.add((b'@1'), [[]])
         schema.add((b'@2 p(1) p(2) p(6)'), [[]])
         schema.add((b'@4 p(3)'), [[]])
-        schema.add((b'@3'), [[]])
+        schema.add((b'@4'), [[]])
         schema.add(('y'), [[]])
+        schema.add(('x'), [[]])
+
         schema.add(('Subclass'), [[types.LambdaType, int]])
 schema = Schema()
 generateSchema(schema, 2)
+
 
 class Logger:
     def __init__(self, mapping, schema):#, proc, queue):
@@ -110,103 +113,15 @@ class Logger:
                 print('stameent: ', stm)
                 self.write.put(event.name)
                 
-    async def send_command(self, command):
-        await self.queue.put(command)
-    def logattr(self, attr):
+    def logattr(self, attr, target):
         if attr in self.schema:
             print(f"Logged event: {attr}")
+            #self.write.put()
         else:
             print(f'attribute is not defined in schema or mapping, no logging')
         
-# Define the command
-async def run_ocaml_program(logger):
-    command_reac = [
-        '/home/lh/whyenf/bin/whymon.exe',
-        '-mode', 'enforce',
-        '-sig', '/home/lh/whyenf/examples/enforcement/misc/ex.sig',
-        '-formula', '/home/lh/whyenf/examples/enforcement/misc/ex.mfotl',
-        #-log examples/enforcement/misc/ex.log
-    ]
-    command_reac2 = [
-        '/home/lh/whyenf/bin/whymon.exe',
-        '-mode', 'enforce',
-        '-sig', '/home/lh/whyenf/examples/enforcement/paper/case_study/arfelt.sig',
-        '-formula', '/home/lh/whyenf/examples/enforcement/paper/case_study/formulae_whyenf/arfelt_5_information.mfotl',
-    ]
-   
-    proc = await asyncio.create_subprocess_exec(
-        *command_reac2,
-        stdin=asyncio.subprocess.PIPE,
-        stdout=asyncio.subprocess.PIPE,
-        stderr=asyncio.subprocess.PIPE,
-    )
+        
+        
+       
+# reverse_cau = ReverseMapping.get_cause(rev)
     
-    queue = asyncio.Queue()
-    monitor = asyncio.create_task(monitoring(proc, queue))
-    await logger.initialize(proc, queue)
-    appl = asyncio.create_task(send_command(proc, queue, logger))
-    await appl
-    await monitor 
-    await proc.wait()
-
-async def send_command(proc, queues, logger):
-    statements = [b"@16069 ds_consent(\"14a-027\", \"APPL\") collect(\"APPL\", \"14a-027\", \"14a-027\")", 
-                  b'@16069 ds_consent("14a-028", "APPL") collect("APPL", "14a-028", "14a-028")',
-                  b'@16069 ds_consent("14a-030", "APPL") collect("APPL", "14a-030", "14a-030")',
-                  b'@16069 use("APPL","14a-027","14a-027") share_with("ARCHITECT","14a-027")',
-                  b'@16069 use("APPL","14a-027","14a-027") share_with("ARCHITECT","14a-027")',
-                  b'@16070 ds_consent("14a-029", "APPL") collect("APPL", "14a-029", "14a-029")',
-                  b"@16071 tick()"]  
-    statements2 = [b"@0", b"@1", b"@2 p(1) p(2) p(6)", b"@3", b"@4 p(3)", b"@5", b"@6",
-                   b"@7",b"@8"]
-    logger.write = queue.Queue()
-    for statement in statements:
-        logger.write.put(statement)
-    # logger.write.put(b'@4 p(7)')
-    # logger.write.put(b'@5')
-    while not logger.write.empty():
-        statement = logger.write.get()
-        print('queue ' ,statement)
-        proc.stdin.write(statement)
-        await proc.stdin.drain()
-    proc.stdin.close()
-    stm = await queues.get()
-    print('got from queue:\n ', stm)
-    while not queues.empty():
-        stm = await queues.get()
-        print('got from queue:\n ', stm)
-        
-'''
-reverse mapping of events to things to do (function)
-for reactive: surpress or cause 
-supresabble events have flag: continue regular execution or not 
-standard reations: do nothing 
-                    call other function
-                    call function with diff args 
---> 2 mapppings: subset of surpressed events to function (1) to call
-                functio should have at least original function that was supposed to be called (be passed original function)
-                subset causeable events to function to call: create function that needs to, used for proactive thread too 
-
-(synchronize on proactive and application(reactive) thread: STM for python)
-
-instrument ORM classes on top of Django
-'''
-        
-async def monitoring(proc, queue):
-    print("Output from OCaml program:")
-    while True: 
-        output = await proc.stdout.readline()
-        if output:
-            line = output.decode()
-            if 'reactive' in line:
-                msg = line
-                while 'OK' not in msg:
-                    curr = await proc.stdout.readline()
-                    msg = msg + curr.decode()
-                # print('reactive:\n', msg)
-                await queue.put(msg)
-                print('put into queue')
-            else:
-                print(line, end = '')
-        else:
-            break
