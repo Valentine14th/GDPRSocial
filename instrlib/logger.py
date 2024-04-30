@@ -27,7 +27,7 @@ def generateMapping(num):
             }
         )
         return mapping 
-    else:
+    elif num ==2 :
         mapping = InstrMapping(
             {
                 ('Foo', 'func'): Simple(b'@4'),
@@ -37,8 +37,18 @@ def generateMapping(num):
                 ('Foo', 'x'): Simple(b'@4 p(3)'),
             }
         )
-        return mapping
-mapping = generateMapping(2)
+    elif num == 3:
+         mapping = InstrMapping(
+            {
+                ('Foo.SubclassFoo', 'func2'): Args('use', '14a-178', '14a-178'),
+                ('Foo', 'func'): Args('use', '14a-211', '14a-211'),
+                ('Foo', 'triv'): Simple('tick', lambda *lists, **dic: lists[0].x, lambda *lists, **dic:lists[1]),
+                # ('Foo.SubclassFoo', 'func2'): Simple(b'@3', 1,3),
+                # ('Foo', 'x'): Simple(b'@4 p(3)'),
+            }
+        )
+    return mapping 
+mapping = generateMapping(3)
 #schema for defining which types should be checked for 
 def generateSchema(schema, num):
     if (num==1): 
@@ -50,7 +60,7 @@ def generateSchema(schema, num):
         #schema.add(('Func 2'), [int])
         schema.add(('y'), [[]])
         schema.add(('Subclass'), [[types.LambdaType, int]])
-    else:
+    elif num==2:
         schema.add((b'@0'), [[]])
         schema.add((b'@1'), [[]])
         schema.add((b'@2 p(1) p(2) p(6)'), [[]])
@@ -60,8 +70,12 @@ def generateSchema(schema, num):
         schema.add(('x'), [[]])
 
         schema.add(('Subclass'), [[types.LambdaType, int]])
+    else:
+        schema.add('use', [[str, str, str]])
+        schema.add('tick' , [[]])
+        schema.add('x', [[]])
 schema = Schema()
-generateSchema(schema, 2)
+generateSchema(schema, 3)
 
 
 class Logger:
@@ -109,9 +123,9 @@ class Logger:
                     break
             else:
                 print(f'Logged event: {event.name}')# with args {events.args} and kwargs {events.kwargs}")
-                stm = self.enf.write('', '2')
-                print('stameent: ', stm)
-                self.write.put(event.name)
+                stm = self.enf.write(str(event))
+                print('stm: ', stm)
+                self.write.put(stm)
                 
     def logattr(self, attr, target):
         if attr in self.schema:

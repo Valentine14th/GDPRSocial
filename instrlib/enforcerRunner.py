@@ -50,12 +50,35 @@ async def send_command(proc, queues, logger, cause_event, supr_event):
                   b'@16071 tick()',
                   b'@16072 tick()',
                   b'@16073 tick()']  
-    statements2 = [b"@0", b"@1", b"@2 p(1) p(2) p(6)", b"@3", b"@4 p(3)", b"@5", b"@6",
-                   b"@7",b"@8"]
-    logger.write = queue.Queue()
-    for statement in statements:
-        logger.write.put(statement)
-   
+    statements2 = [b'@16106 use("ACCOUNT","14a-178","14a-178")', b'@16106 use("ACCOUNT","14a-211","14a-211")']
+    
+    def parse_event(lines, idx):
+        # print('cause line reached : ', lines[idx])
+        idx+=1
+        causes = []
+        while idx < len(lines):
+            line = lines[idx]
+            if 'OK' in line:
+                break
+            causes.append(line)
+            idx += 1
+        print('causes: \n', causes)
+        for arg in causes:
+            if arg in cause_event:
+                print('causables: \n' , arg)
+                print(cause_event.get(arg))
+        for arg in causes:
+            if arg in supr_event:
+                print('suppressables:\n ' , arg)
+                print(supr_event.get(arg))
+        return idx
+    # logger.write = queue.Queue()
+    # file = open('/home/lh/whyenf/testfile/own_lawfulness.log' , 'r')
+    # for line in file.readlines():
+    #     logger.write.put(line.encode())
+    # for statement in statements:
+    #     logger.write.put(statement)
+    
     while not logger.write.empty():
         statement = logger.write.get()
         print('queue ' ,statement)
@@ -63,41 +86,40 @@ async def send_command(proc, queues, logger, cause_event, supr_event):
         await proc.stdin.drain()
     proc.stdin.close()
     # stm = await queues.get()
-    try: # use timeout to avoid blocking of the thread in case there is no reactive command ever entered
-        # Wait for an item from the queue with a timeout
-        stm = await asyncio.wait_for(queues.get(), timeout=5)
-        print('got from queue:\n ', stm)
-        lines = stm.splitlines()
-        cause_f = False
-        idx = 0
-        while idx < len(lines):
-            line = lines[idx]
-            if 'Cause'  in line:
-                print('cause line reached : ', line)
-                idx+=1
-                causes = []
-                nxt = lines[idx]
-                print(nxt)
-                while 'OK' not in nxt:
-                    causes.append(nxt)
+    while True:
+        try: # use timeout to avoid blocking of the thread in case there is no reactive command ever entered
+            # Wait for an item from the queue with a timeout
+            stm = await asyncio.wait_for(queues.get(), timeout=5)
+            # print('got from queue:\n ', stm)
+            lines = stm.splitlines()
+            cause_f = False
+            idx = 0
+            while idx < len(lines):
+                line = lines[idx]
+                if 'Cause'  in line:
+                    idx = parse_event(lines, idx)
+                if 'Suppress' in line:
+                    idx = parse_event(lines, idx)
+                else:
+                    print(line)
                     idx+=1
-                    nxt = lines[idx]
-                idx+=1
-                for arg in causes:
-                    if arg in cause_event:
-                        print('causblae: ' , arg)
-                        print(cause_event.get(arg))
-            else:
-                print(line)
-                idx+=1
-    except asyncio.TimeoutError:
-        print("Timeout: Nothing in the queue within the specified timeout period.")
-    #
-            
-    while not queues.empty():
-        stm = await queues.get()
-        print('got from queue:\n ', stm)
-        
+        except asyncio.TimeoutError:
+            print("Timeout: finished processing queue.")
+            break          
+        while not queues.empty():
+            stm = await queues.get()
+            lines = stm.splitlines()
+            cause_f = False
+            idx = 0
+            while idx < len(lines):
+                line = lines[idx]
+                if 'Cause'  in line:
+                    idx = parse_event(lines, idx)
+                if 'Suppress' in line:
+                    idx = parse_event(lines, idx)
+                else:
+                    print(line)
+                    idx+=1
         
 async def monitoring(proc, queue):
     print("Output from OCaml program:")
@@ -115,13 +137,15 @@ async def monitoring(proc, queue):
                 msg = line
                 msg = await getstm(proc, msg)
                 await queue.put(msg)
-                print('put into queue')
+                # print('put into queue: ', msg)
             elif 'proactively commands:' in line:
                 msg = line
                 msg = await getstm(proc, msg)
                 print('proactive \n', msg)
             else:
                 print(line, end = '')
+        elif not queue.empty():
+            await asyncio.sleep(0.1)
         else:
             break
 
@@ -137,12 +161,14 @@ if __name__ == "__main__":
     # print(b.name, '\n')
     # del b.name
     print()
-    print(b.triv(12, h=-3), '\n')
-    print(c.func2(5,10,15, k=3, j=5), '\n')
+    print(b.triv('ACCOUNT', '14a-178', '14a-178'), '\n')
+    print(c.func2('ACCOUNT', '14a-178', '14a-178'), '\n')
     print(b.x, '\n')
     # print(c.name2, '\n')
     print(c.y)
-    print(b.func(3, l=11), '\n')
+    print(b.func('ACCOUNT','14a-211', '14a-211'), '\n')
+    print(b.func('ACCOUNT','14a-210', '14a-210'), '\n')
+
     rev = ReverseMapping()
     rev.create_cause()
     rev.create_supr()    

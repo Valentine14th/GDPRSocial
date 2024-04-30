@@ -14,7 +14,7 @@ class WhyEnfRW(EnforcerRW):
         print(stm)
     def write(self, stm, tsp = None):
         if tsp==None:
-            tsp = str(int(time.time()))
+            tsp = str(int(time.time()*1000))
         if stm=='':
             return b'@' + tsp.encode()
         return b'@' + tsp.encode() + b' ' + stm.encode()

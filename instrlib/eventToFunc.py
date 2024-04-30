@@ -2,30 +2,6 @@
 from typing import Any
 from foo import Foo
 
-'''
-reverse mapping of parametrized events to things to do (function)
-system returns prevent something or call something
-for reactive: surpress or cause 
-supresabble events have flag: continue regular execution or not 
-after getting ouput from whyenf, get surpessed events, 
-    call new mapping and get new function from it, 
-    call new funtion and pass self as parameter to new function
-    decide whether to call function again or not again
---37:21
-standard reactions: do nothing 
-                    call everything
-                    as soon as smth supressed -> call other function
-                    call function with diff args 
---> 2 mapppings: subset of surpressed events to function (1) to call
-                    supressable events that have a reaction vs surpressable events that have reaction as well as prevent 
-                function should have at least original function that is instrumented as parameter that was supposed to be called (be passed original function)
-                subset causeable events to function to call: create function that needs to, used for proactive thread too 
-                proactive only gets causable events
-(synchronize on proactive and application(reactive) thread: STM for python)
-
-instrument ORM classes on top of Django
-
-'''
 
 class Func:
     def __init__(self, *args, **kwargs):
@@ -45,7 +21,7 @@ class Func:
         elif kwargs_str and not args_str:
             return f"({kwargs_str})"
         else:
-            return f"{args_str}"
+            return f"the following function was called: {args_str}"
 
 class Ignore(Func):
     def __init__(self, *args, **kwargs):
@@ -75,6 +51,8 @@ class ReverseMapping:
         
     def create_supr(self):
         self.supr_event = {
+            ('use(ACCOUNT, 14a-178, 14a-178)'):Func(Foo().func()),
+            ('use(ACCOUNT, 14a-211, 14a-211)'):Ignore()
             # ('p(0)'): Func(Foo().SubclassFoo.func2())
         }
     def get_surp(self):

@@ -15,17 +15,17 @@ class Foo:
     def triv(self, *args, **kwargs):
         print(args)
     x = 5
-    # @property
-    # def name(self):
-    #     return self.__name
-    # @name.setter
-    # def name(self, value):
-    #     self.__name = value
+    @property
+    def name(self):
+        return self.__name
+    @name.setter
+    def name(self, value):
+        self.__name = value
     
-    # @name.deleter
-    # def name(self):
-    #     print(self.__name, "is deleted.")
-    #     del self.__name 
+    @name.deleter
+    def name(self):
+        print(self.__name, "is deleted.")
+        del self.__name 
     
     class SubclassFoo:
         def __init__(self):
