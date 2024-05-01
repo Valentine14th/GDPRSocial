@@ -40,6 +40,8 @@ def generateMapping(num):
     elif num == 3:
          mapping = InstrMapping(
             {
+                # for collect you can collect multiple events
+                # if wanting to change formular: use unicode and change formula 
                 ('Foo.SubclassFoo', 'func2'): Args('use', '14a-178', '14a-178'),
                 ('Foo', 'func'): Args('use', '14a-211', '14a-211'),
                 ('Foo', 'triv'): Simple('tick', lambda *lists, **dic: lists[0].x, lambda *lists, **dic:lists[1]),

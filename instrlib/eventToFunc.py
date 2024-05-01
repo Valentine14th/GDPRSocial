@@ -35,12 +35,57 @@ class CallOther(Func):
         return args
     
     
+'''
+generate 2 mappings directly instead of class
+model allows surpression as well as causation - ordering: priorities 
+handlers for each event should be able to see whole set of supressed stuff 
+fold for mem what has been done already 
+'''
+supr_event = {
+    ('use'):Ignore(),
+    ('ds_deletion_request'):Ignore(),
+    ('ds_access_request'):Ignore(),
+    ('ds_consent'):Ignore(),
+    ('ds_restirct'):Ignore(),
+    ('ds_repeal'):Ignore(),
+    ('ds_object'):Ignore(),
+    ('legal_grounds'):Ignore(),
+    ('ds_revoke'):Ignore(),
+    ('delete'):Ignore(),
+    ('grant_access'):Ignore(),
+    ('share_with'):Ignore(),
+    ('inform'):Ignore(),
+    ('notify_proc'):Ignore(),
+    ('collect'):Ignore(),
+}
+cause_event = {
+    ('use'):Ignore(),
+    ('ds_deletion_request'):Ignore(),
+    ('ds_access_request'):Ignore(),
+    ('ds_consent'):Ignore(),
+    ('ds_restirct'):Ignore(),
+    ('ds_repeal'):Ignore(),
+    ('ds_object'):Ignore(),
+    ('legal_grounds'):Ignore(),
+    ('ds_revoke'):Ignore(),
+    ('delete'):Ignore(),
+    ('grant_access'):Ignore(),
+    ('share_with'):Ignore(),
+    ('inform'):Ignore(),
+    ('notify_proc'):Ignore(),
+    ('collect'):Ignore(),
+}
 class ReverseMapping:
     def __init__(self):
         self.cause_event = {}
         self.supr_event= {}
     
     def create_cause(self):
+        '''
+        same as supress
+        add. handler (for general as proactive) default 
+        handler for queue: each 
+        '''
         self.cause_event = {
             ('p(0)'): Func(Foo().func())
         }
@@ -51,8 +96,15 @@ class ReverseMapping:
         
     def create_supr(self):
         self.supr_event = {
-            ('use(ACCOUNT, 14a-178, 14a-178)'):Func(Foo().func()),
-            ('use(ACCOUNT, 14a-211, 14a-211)'):Ignore()
+        '''
+        event name should be fixed (use, delete etc.) instead of with parameters, 
+        for each function generate events
+        generate for each funtion own mapping 
+        (could also general mapping for all functions)
+        '''
+            ('use(ACCOUNT, 14a-178, 14a-178)'):Func(Foo().func(), 3),
+            ('use(ACCOUNT, 14a-211, 14a-211)'):Ignore(),
+            ('use(ACCOUNT, 14a-210, 14a-210)'):CallOther(Foo().func(), Foo().x)
             # ('p(0)'): Func(Foo().SubclassFoo.func2())
         }
     def get_surp(self):

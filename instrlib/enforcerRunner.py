@@ -24,6 +24,7 @@ async def run_ocaml_program(logger, cause_event, supr_event):
         '-sig', '/home/lh/whyenf/examples/enforcement/paper/case_study/arfelt.sig',
         '-formula', '/home/lh/whyenf/examples/enforcement/paper/case_study/formulae_whyenf/arfelt_3_lawfulness.mfotl',
     ]
+    
     proc = await asyncio.create_subprocess_exec(
         *command_reac3,
         stdin=asyncio.subprocess.PIPE,
@@ -72,8 +73,28 @@ async def send_command(proc, queues, logger, cause_event, supr_event):
                 print('suppressables:\n ' , arg)
                 print(supr_event.get(arg))
         return idx
+    
+    async def get_command():
+        stm = await asyncio.wait_for(queues.get(), timeout=5)
+            # print('got from queue:\n ', stm)
+        lines = stm.splitlines()
+        idx = 0
+        while idx < len(lines):
+            line = lines[idx]
+            if 'Cause'  in line:
+                idx = parse_event(lines, idx)
+            if 'Suppress' in line:
+                idx = parse_event(lines, idx)
+            else:
+                print(line)
+                idx+=1
+        return
+    '''
+    for each call create a queue
+    
+    '''
     # logger.write = queue.Queue()
-    # file = open('/home/lh/whyenf/testfile/own_lawfulness.log' , 'r')
+    # file = open('/home/lh/whyenf/testfile/mini_lawfulness.log' , 'r')
     # for line in file.readlines():
     #     logger.write.put(line.encode())
     # for statement in statements:
@@ -88,38 +109,16 @@ async def send_command(proc, queues, logger, cause_event, supr_event):
     # stm = await queues.get()
     while True:
         try: # use timeout to avoid blocking of the thread in case there is no reactive command ever entered
-            # Wait for an item from the queue with a timeout
-            stm = await asyncio.wait_for(queues.get(), timeout=5)
-            # print('got from queue:\n ', stm)
-            lines = stm.splitlines()
-            cause_f = False
-            idx = 0
-            while idx < len(lines):
-                line = lines[idx]
-                if 'Cause'  in line:
-                    idx = parse_event(lines, idx)
-                if 'Suppress' in line:
-                    idx = parse_event(lines, idx)
-                else:
-                    print(line)
-                    idx+=1
-        except asyncio.TimeoutError:
+            await get_command()
+        except asyncio.TimeoutError: # timeout 10 s 
             print("Timeout: finished processing queue.")
-            break          
+            break      
+        '''
+        tell enforcer the exception such that it can react to it 
+        '''    
         while not queues.empty():
-            stm = await queues.get()
-            lines = stm.splitlines()
-            cause_f = False
-            idx = 0
-            while idx < len(lines):
-                line = lines[idx]
-                if 'Cause'  in line:
-                    idx = parse_event(lines, idx)
-                if 'Suppress' in line:
-                    idx = parse_event(lines, idx)
-                else:
-                    print(line)
-                    idx+=1
+            await get_command()
+            
         
 async def monitoring(proc, queue):
     print("Output from OCaml program:")
@@ -144,8 +143,8 @@ async def monitoring(proc, queue):
                 print('proactive \n', msg)
             else:
                 print(line, end = '')
-        elif not queue.empty():
-            await asyncio.sleep(0.1)
+        # elif not queue.empty():
+        #     await asyncio.sleep(0.1)
         else:
             break
 
@@ -171,7 +170,7 @@ if __name__ == "__main__":
 
     rev = ReverseMapping()
     rev.create_cause()
-    rev.create_supr()    
+    #rev.create_supr()    
     print('--------------')            
     asyncio.run(run_ocaml_program(logger, rev.cause_event, rev.supr_event))
 
