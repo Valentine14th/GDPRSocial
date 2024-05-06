@@ -42,9 +42,13 @@ def generateMapping(num):
             {
                 # for collect you can collect multiple events
                 # if wanting to change formular: use unicode and change formula 
-                ('Foo.SubclassFoo', 'func2'): Args('use', '14a-178', '14a-178'),
+                # '''
+                # for alle use impliziert information
+                # mehrere collects verwenden-> im nachsten zeitpunkt mussten mnehrere informs dann entstehen
+                # '''
+                ('Foo.SubclassFoo', 'func2'): Args('collect', '14a-178', '14a-178'),
                 ('Foo', 'func'): Args('use', '14a-211', '14a-211'),
-                ('Foo', 'triv'): Simple('tick', lambda *lists, **dic: lists[0].x, lambda *lists, **dic:lists[1]),
+                ('Foo', 'triv'): Simple('tick', lambda *lists, **dic: lists[0].x, lambda *lists, **dic:lists[1])
                 # ('Foo.SubclassFoo', 'func2'): Simple(b'@3', 1,3),
                 # ('Foo', 'x'): Simple(b'@4 p(3)'),
             }
@@ -73,6 +77,7 @@ def generateSchema(schema, num):
 
         schema.add(('Subclass'), [[types.LambdaType, int]])
     else:
+        schema.add('collect', [[str, str, str]])
         schema.add('use', [[str, str, str]])
         schema.add('tick' , [[]])
         schema.add('x', [[]])
@@ -96,6 +101,7 @@ class Logger:
             #    print(f"Event {name} has a different number of args than in the schema.")       
         self.proc = None
         self.queue = None
+        self.flags = {}
         self.write =queue.Queue()
         self.enf = WhyEnfRW('whyenf')
         
@@ -103,7 +109,7 @@ class Logger:
         self.proc = proc
         self.queue = queues   
         
-    def log (self, events, target):
+    def log (self, events, target, orig_func, qualname):
         for idx, event in enumerate(events):
             if event.name not in self.schema: 
                 print(f'event {event} in not defined in the schema')
@@ -126,8 +132,11 @@ class Logger:
             else:
                 print(f'Logged event: {event.name}')# with args {events.args} and kwargs {events.kwargs}")
                 stm = self.enf.write(str(event))
+                self.flags[qualname]=False
                 print('stm: ', stm)
-                self.write.put(stm)
+                function_queue = queue.Queue()
+                function_queue.put((stm, orig_func, qualname))
+                self.write.put(function_queue)
                 
     def logattr(self, attr, target):
         if attr in self.schema:

@@ -1,8 +1,8 @@
 import asyncio
-from eventToFunc import Func, ReverseMapping
+import random
+from eventToFunc import  cause_event, supr_event
 from foo import Foo, logger
 import queue
-# print(reverse_cau)
 
 async def run_ocaml_program(logger, cause_event, supr_event):
     command_reac = [
@@ -24,36 +24,67 @@ async def run_ocaml_program(logger, cause_event, supr_event):
         '-sig', '/home/lh/whyenf/examples/enforcement/paper/case_study/arfelt.sig',
         '-formula', '/home/lh/whyenf/examples/enforcement/paper/case_study/formulae_whyenf/arfelt_3_lawfulness.mfotl',
     ]
+    command_limitation = [
+        '/home/lh/whyenf/bin/whymon.exe',
+        '-mode', 'enforce',
+        '-sig', '/home/lh/whyenf/examples/enforcement/paper/case_study/arfelt.sig',
+        '-formula', '/home/lh/whyenf/examples/enforcement/paper/case_study/formulae_whyenf/arfelt_2_limitation.mfotl',
+    ]
     
     proc = await asyncio.create_subprocess_exec(
-        *command_reac3,
+        *command_reac3 ,
         stdin=asyncio.subprocess.PIPE,
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.PIPE,
     )
-    queue = asyncio.Queue()
-    monitor = asyncio.create_task(monitoring(proc, queue))
-    await logger.initialize(proc, queue)
-    appl = asyncio.create_task(send_command(proc, queue, logger, cause_event, supr_event))
-    await appl
+    queued = asyncio.Queue()
+    #flag is used ot check whether queue was ever filled 
+    flag = {'value': False}
+    order = []
+
+    finished = asyncio.Event()
+    read = asyncio.Event()
+    print('set of flags: \n', logger.flags)
+    monitor = asyncio.create_task(monitoring(proc, queued, flag, finished, order, read))
+    await logger.initialize(proc, queued)
+    send_command_tasks = []
+    # logger.write = queue.Queue()
+    #causable case
+    # file = open('/home/lh/whyenf/testfile/mini_lawfulness.log' , 'r')
+    # for line in file.readlines():
+    #     log_q = queue.Queue()
+    #     log_q.put(line.encode())
+    #     logger.write.put(log_q)
+    
+    #proactive case:
+    # file = open('/home/lh/whyenf/testfile/own_limitation.log' , 'r')
+    # for line in file.readlines():
+    #     log_q = queue.Queue()
+    #     log_q.put(line.encode())
+    #     logger.write.put(log_q)
+    id=0
+    while not logger.write.empty():
+        # for every single function type write to whyenf 
+        statements = logger.write.get()
+        send_command_task = asyncio.create_task(send_command(proc, queued, logger, cause_event, supr_event, flag, finished, order, statements, id, read))
+        # Add the task to the list
+        send_command_tasks.append(send_command_task)
+        id+=1
+ 
+    await asyncio.gather(*send_command_tasks)    
+    # appl = asyncio.create_task(send_command(proc, queue, logger, cause_event, supr_event, flag, finished, order))
+    # await appl
     await monitor 
     await proc.wait()
 
+    print('flag: ' , flag['value'])
 
+'''chagne send_command such that it will be spawned n times
+to determine qhehter ansewr from whyenf is from own thread: check for function name in im_writing 
+'''
 
-async def send_command(proc, queues, logger, cause_event, supr_event):
-    statements = [b"@16069 ds_consent(\"14a-027\", \"APPL\") collect(\"APPL\", \"14a-027\", \"14a-027\")", 
-                  b'@16069 ds_consent("14a-028", "APPL") collect("APPL", "14a-028", "14a-028")',
-                  b'@16069 ds_consent("14a-030", "APPL") collect("APPL", "14a-030", "14a-030")',
-                  b'@16069 use("APPL","14a-027","14a-027") share_with("ARCHITECT","14a-027")',
-                  b'@16069 use("APPL","14a-027","14a-027") share_with("ARCHITECT","14a-027")',
-                  b'@16070 ds_consent("14a-029", "APPL") collect("APPL", "14a-029", "14a-029")',
-                  b'@16071 tick()',
-                  b'@16072 tick()',
-                  b'@16073 tick()']  
-    statements2 = [b'@16106 use("ACCOUNT","14a-178","14a-178")', b'@16106 use("ACCOUNT","14a-211","14a-211")']
-    
-    def parse_event(lines, idx):
+async def send_command(proc, queues, logger, cause_event, supr_event, flag, finished, order, statements, id, read):
+    def parse_event(lines, idx, orig_func, qualname):
         # print('cause line reached : ', lines[idx])
         idx+=1
         causes = []
@@ -63,67 +94,112 @@ async def send_command(proc, queues, logger, cause_event, supr_event):
                 break
             causes.append(line)
             idx += 1
-        print('causes: \n', causes)
+        print('case: \n', causes)
+        names = []    
         for arg in causes:
-            if arg in cause_event:
-                print('causables: \n' , arg)
-                print(cause_event.get(arg))
-        for arg in causes:
-            if arg in supr_event:
-                print('suppressables:\n ' , arg)
-                print(supr_event.get(arg))
-        return idx
-    
-    async def get_command():
-        stm = await asyncio.wait_for(queues.get(), timeout=5)
-            # print('got from queue:\n ', stm)
-        lines = stm.splitlines()
-        idx = 0
-        while idx < len(lines):
-            line = lines[idx]
-            if 'Cause'  in line:
-                idx = parse_event(lines, idx)
-            if 'Suppress' in line:
-                idx = parse_event(lines, idx)
-            else:
-                print(line)
-                idx+=1
-        return
-    '''
-    for each call create a queue
-    
-    '''
-    # logger.write = queue.Queue()
-    # file = open('/home/lh/whyenf/testfile/mini_lawfulness.log' , 'r')
-    # for line in file.readlines():
-    #     logger.write.put(line.encode())
-    # for statement in statements:
-    #     logger.write.put(statement)
-    
-    while not logger.write.empty():
-        statement = logger.write.get()
-        print('queue ' ,statement)
-        proc.stdin.write(statement)
-        await proc.stdin.drain()
-    proc.stdin.close()
-    # stm = await queues.get()
-    while True:
-        try: # use timeout to avoid blocking of the thread in case there is no reactive command ever entered
-            await get_command()
-        except asyncio.TimeoutError: # timeout 10 s 
-            print("Timeout: finished processing queue.")
-            break      
-        '''
-        tell enforcer the exception such that it can react to it 
-        '''    
-        while not queues.empty():
-            await get_command()
-            
+            start_index = arg.find('(')
+            end_index = arg.find(')')
+        name = arg[:start_index].strip()
+        args = arg[start_index+1:end_index].strip()
         
-async def monitoring(proc, queue):
+        names.append((name,args))
+        # print('names ', names)
+        for name, arg in names:
+            print('name: ' , name, 'qualnanem', qualname)
+            # print('arg: ' , arg)
+            if (qualname, name) in supr_event:
+                print('supress specific function', supr_event.get(name)(orig_func))
+                continue
+            if name in cause_event:
+                print('causables: \n' , name)
+                # print(cause_event.get(name)(orig_func))
+            if name in supr_event:
+                print('suppressables:\n ' , name)
+                # print(supr_event.get(name)(orig_func))
+        return idx, names
+    singleQueue = asyncio.Queue()
+    async def get_command(qualname,orig_func, cause_flag, supr_flag):
+        
+        stms = await singleQueue.get()
+        logger.flags[qualname]=True
+            # print('got from queue:\n ', stm)
+        while not stms.empty():
+            stm = stms.get()
+            lines = stm.splitlines()
+            idx = 0
+            while idx < len(lines):
+                line = lines[idx]
+                if 'Cause'  in line:
+                    cause_flag = True
+                    # print(line)
+                    idx, _ = parse_event(lines, idx, orig_func, qualname)
+                if 'Suppress' in line:
+                    supr_flag=True
+                    # print(line)
+                    idx, supressed_stuff = parse_event(lines, idx, orig_func, qualname)
+                else:
+                    print(line)
+                    idx+=1
+        return cause_flag, supr_flag
+    
+    orig_func = None
+    qualname= None
+    cause_flag = False
+    supr_flag = False
+        # for every single function type write to whyenf 
+    while not statements.empty():
+        stm, orig_func, qualname = statements.get()
+        print('queue ' , stm)
+        # print('orig_func ' , orig_func)
+        proc.stdin.write(stm)
+        # if 'tick' not in stm.decode():
+        order.append((id, singleQueue))
+    await proc.stdin.drain()
+    # await asyncio.sleep(0)
+    curr=0.1
+    
+    await read.wait()
+    while True:
+        # if flag['value']==id:
+        if not singleQueue.empty():
+            cause_flag, supr_flag = await get_command(qualname,orig_func, cause_flag, supr_flag)
+            break
+        elif finished.is_set():
+            break
+        else: 
+            #region
+            maxinterval = 1
+            curr = 2*curr
+            # sleep_interval = next(backoff_generator)
+            # await asyncio.sleep(sleep_interval)
+            await asyncio.sleep(0.1)
+            # await asyncio.sleep(random.uniform(0,min(curr, maxinterval)))
+            # await asyncio.sleep(0.1)
+            #endregion
+            # await asyncio.sleep(0)
+    # await finished.wait()
+    if not (cause_flag) and not (supr_flag):
+        print('nothing was put into the queue, orig func: ', qualname, '\n')
+    else:
+        print("finished processing queue.: orgif func", qualname, '\n')        
+    proc.stdin.close()
+    return
+# while True:
+
+
+          
+'''
+enfocer kriegt queue von queues ubergeben, fur jede einzelne funktion hat func eine queue in die geschribren wird, 
+enforcer arbeitet queue von quques dann ab und schickt hjeweils einzelne queue zu funktionen (1:10:00)
+caller thread ubergibt eigenge queuediese wird dann befullt und ok geschkct
+'''
+
+            
+async def monitoring(proc, queued, flag, finished, order, read):
     print("Output from OCaml program:")
     async def getstm(proc, msg):
-        while 'OK' not in msg:
+        curr = ''
+        while 'OK' not in msg and 'nothing to do proactively' not in msg:
             curr = await proc.stdout.readline()
             msg = msg + curr.decode()
         return msg
@@ -132,21 +208,36 @@ async def monitoring(proc, queue):
         output = await proc.stdout.readline()
         if output:
             line = output.decode()
-            if 'reactive' in line:
-                msg = line
-                msg = await getstm(proc, msg)
-                await queue.put(msg)
-                # print('put into queue: ', msg)
-            elif 'proactively commands:' in line:
-                msg = line
-                msg = await getstm(proc, msg)
+            msg = line
+            msg = await getstm(proc, msg)
+            flag['value'], send_queue = order.pop(0)
+            if 'reactive' in msg:
+                # msg = line
+                # msg = await getstm(proc, msg)
+                innerqueue = queue.Queue()
+                innerqueue.put(msg)
+                print('put into queue: ', msg)
+                print(flag['value'])
+                await send_queue.put(innerqueue)
+                read.set()
+                # await queued.put(innerqueue)
+                # await asyncio.sleep(0)
+            elif 'proactively commands:' in msg:
+                read.set()
+                finished.set() #""" is it possibel to have both proactive and reactive?"""
+                # msg = line
+                # msg = await getstm(proc, msg)
                 print('proactive \n', msg)
             else:
-                print(line, end = '')
+                # continue
+                print(msg, end = '')
         # elif not queue.empty():
         #     await asyncio.sleep(0.1)
         else:
+            print('finished writing everything')
+            finished.set()
             break
+    return
 
 if __name__ == "__main__":
     print('--------------')            
@@ -167,12 +258,12 @@ if __name__ == "__main__":
     print(c.y)
     print(b.func('ACCOUNT','14a-211', '14a-211'), '\n')
     print(b.func('ACCOUNT','14a-210', '14a-210'), '\n')
+    print(b.triv('ACCOUNT', '14a-178', '14a-178'), '\n')
+    print(b.triv('ACCOUNT', '14a-178', '14a-178'), '\n')
 
-    rev = ReverseMapping()
-    rev.create_cause()
     #rev.create_supr()    
     print('--------------')            
-    asyncio.run(run_ocaml_program(logger, rev.cause_event, rev.supr_event))
+    asyncio.run(run_ocaml_program(logger, cause_event, supr_event))
 
 
 
