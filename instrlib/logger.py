@@ -49,8 +49,7 @@ def generateMapping(num):
                 ('Foo.SubclassFoo', 'func2'): Args('collect', '14a-178', '14a-178'),
                 ('Foo', 'func'): Args('use', '14a-211', '14a-211'),
                 ('Foo', 'triv'): Simple('tick', lambda *lists, **dic: lists[0].x, lambda *lists, **dic:lists[1])
-                # ('Foo.SubclassFoo', 'func2'): Simple(b'@3', 1,3),
-                # ('Foo', 'x'): Simple(b'@4 p(3)'),
+                
             }
         )
     return mapping 

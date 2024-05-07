@@ -31,56 +31,23 @@ class CallOther(Func):
         super().__init__(*args, **kwargs)
     def __call__(self, orig, *args, **kwargs):
         return args
-    
-    
-'''
-generate 2 mappings directly instead of class
-model allows surpression as well as causation - ordering: priorities 
-handlers for each event should be able to see whole set of supressed stuff 
-fold for mem what has been done already 
-'''
 
-'''
-default behavior (i.e. falls nichts surpressed wird): ursprungliche funktion wird aufgerufen
-falls supresed: aussschliesslich diejenigen fuktionen aufgerufen die surpression entsprechen
-ubergeben von use parametern 
-derzeit:fur jede funk werden best. events generiert, fur jede spression von event wird folgende funktion aufgerufen; 
-alternative: funk a genreiert event x , blcokieren von event x: parr (func, event) ruft funktion auf
-zusatzlich : unabhangig welche funktion event x aufgerufen hat das blockiert wird: los best funktion aus
-    --> def handler uber name von event 
-def fur jede funktion handler, handler unterscheidet nach event jeweils was er machem soll, 
-    falls meherer funktionen gleich reagieren sollen: gleichen handler ubergeben
-    zugriff auf gesamte antwort von was geacused und supressed wurde ->> manuell testbar ob anderes supressed wurde und dann entsprechend reagieren
-allgmeiner ablauf: generieren von events durch funktion qual name (mapping), an whyenf futtern, antwort: 
-falls nichts supressed, ruf einfach funktion auf
-falls supressed: je nach handler mach das was hanlder sagt (handler guckt)
-handler konnen auch def was mit causation passieren sollte 
-'''
-
-"""
-fur causation: da auch proaktiv mogkluch: defualt handler definitiv notwendig (unabhangig von funktion)
-in case wo sowohl causation als auch supression: order behandeln
-es kann sinnvooll sein, bei z.b. senden dass man alles zusammen sendet fur information anstatt fur jede funktion einzeln 
-    (vllt wichtig zu wiwwsen was man bereits behandelt hat, i.e. wo man im prozess steht)
-    e.g. fold operation (ad hoc reagierbar)
-
-"""
 names = ['use', 'ds_deletion_request', 'ds_access_request', 'ds_consent', 'ds_restrict', 'ds_repeal', 'ds_object', 'legal_grounds', 'ds_revoke',
          'delete', 'grant_access', 'share_with', 'inform', 'notify_proc', 'collect']
 #just return original function
 def handler_default(*args):
-    return (lambda x : print(x))
+    return (args)
 
 def handler_func(*args):
-    return  (lambda x: print('func specific passed args \n' ,x))
+    return args
 
 def function1(*args):
     print('passed args \n' , args)        
 supr_event = {
     # ('use'): handler_default(),
     # ('ds_deletion_request'):handler_default(),
-    ('func','use'): lambda x: print('func specific passed args \n' ,x),
-    ('use'): handler_default(),
+    ('func','use'): handler_default,
+    ('use'): handler_default,
     ('ds_access_request'):Ignore(),
     ('ds_consent'):Ignore(),
     ('ds_restirct'):Ignore(),
@@ -98,6 +65,7 @@ supr_event = {
 }
 cause_event = {
     ('use'):handler_default(),
+    ('delete'):handler_default(),
     ('ds_deletion_request'):handler_default(),
     ('ds_access_request'):handler_default(),
     ('ds_consent'):handler_default(),

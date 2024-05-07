@@ -5,13 +5,7 @@ from foo import Foo, logger
 import queue
 
 async def run_ocaml_program(logger, cause_event, supr_event):
-    command_reac = [
-        '/home/lh/whyenf/bin/whymon.exe',
-        '-mode', 'enforce',
-        '-sig', '/home/lh/whyenf/examples/enforcement/misc/ex.sig',
-        '-formula', '/home/lh/whyenf/examples/enforcement/misc/ex.mfotl',
-        #-log examples/enforcement/misc/ex.log
-    ]
+    
     command_reac2 = [
         '/home/lh/whyenf/bin/whymon.exe',
         '-mode', 'enforce',
@@ -112,10 +106,10 @@ async def send_command(proc, queues, logger, cause_event, supr_event, flag, fini
                 continue
             if name in cause_event:
                 print('causables: \n' , name)
-                # print(cause_event.get(name)(orig_func))
+                print(cause_event.get(name)(orig_func))
             if name in supr_event:
                 print('suppressables:\n ' , name)
-                # print(supr_event.get(name)(orig_func))
+                print(supr_event.get(name)(orig_func))
         return idx, names
     singleQueue = asyncio.Queue()
     async def get_command(qualname,orig_func, cause_flag, supr_flag):
@@ -167,11 +161,8 @@ async def send_command(proc, queues, logger, cause_event, supr_event, flag, fini
         elif finished.is_set():
             break
         else: 
-            #region
             maxinterval = 1
             curr = 2*curr
-            # sleep_interval = next(backoff_generator)
-            # await asyncio.sleep(sleep_interval)
             await asyncio.sleep(0.1)
             # await asyncio.sleep(random.uniform(0,min(curr, maxinterval)))
             # await asyncio.sleep(0.1)
@@ -184,16 +175,6 @@ async def send_command(proc, queues, logger, cause_event, supr_event, flag, fini
         print("finished processing queue.: orgif func", qualname, '\n')        
     proc.stdin.close()
     return
-# while True:
-
-
-          
-'''
-enfocer kriegt queue von queues ubergeben, fur jede einzelne funktion hat func eine queue in die geschribren wird, 
-enforcer arbeitet queue von quques dann ab und schickt hjeweils einzelne queue zu funktionen (1:10:00)
-caller thread ubergibt eigenge queuediese wird dann befullt und ok geschkct
-'''
-
             
 async def monitoring(proc, queued, flag, finished, order, read):
     print("Output from OCaml program:")
