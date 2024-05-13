@@ -1,5 +1,7 @@
 from instrumentor import Instrument
 from logger import Logger, mapping, schema#, run_ocaml_program
+import time
+
 logger = Logger(mapping, schema)  
 @Instrument(mapping, logger)
 #example class to be decorated
@@ -46,4 +48,3 @@ class Foo:
             print(self.__name2, "is deleted.")
             del self.__name2 
 
-# example 

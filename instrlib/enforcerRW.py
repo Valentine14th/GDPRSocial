@@ -17,4 +17,4 @@ class WhyEnfRW(EnforcerRW):
             tsp = str(int(time.time()*1000))
         if stm=='':
             return b'@' + tsp.encode()
-        return b'@' + tsp.encode() + b' ' + stm.encode()
+        return b'@' + str(tsp).encode() + b' ' + stm.encode()

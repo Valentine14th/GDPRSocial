@@ -101,7 +101,7 @@ class Logger:
         self.proc = None
         self.queue = None
         self.flags = {}
-        self.write =queue.Queue()
+        self.write = queue.Queue()
         self.enf = WhyEnfRW('whyenf')
         
     async def initialize(self, proc, queues):
@@ -132,9 +132,9 @@ class Logger:
                 print(f'Logged event: {event.name}')# with args {events.args} and kwargs {events.kwargs}")
                 stm = self.enf.write(str(event))
                 self.flags[qualname]=False
-                print('stm: ', stm)
+                print('stm: ', event)
                 function_queue = queue.Queue()
-                function_queue.put((stm, orig_func, qualname))
+                function_queue.put((event, orig_func, qualname))
                 self.write.put(function_queue)
                 
     def logattr(self, attr, target):

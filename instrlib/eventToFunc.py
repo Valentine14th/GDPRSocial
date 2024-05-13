@@ -42,80 +42,50 @@ def handler_func(*args):
     return args
 
 def function1(*args):
-    print('passed args \n' , args)        
+    print('passed args \n' , args)     
+'''
+pattern match:
+at least the n event names should be specified in each mapping 
+for args pattern matching another lambda to return subset of args
+look up ORM 
+'''   
 supr_event = {
     # ('use'): handler_default(),
     # ('ds_deletion_request'):handler_default(),
     ('func','use'): handler_default,
     ('use'): handler_default,
-    ('ds_access_request'):Ignore(),
-    ('ds_consent'):Ignore(),
-    ('ds_restirct'):Ignore(),
-    ('ds_repeal'):Ignore(),
-    ('ds_object'):Ignore(),
-    ('legal_grounds'):Ignore(),
-    ('ds_revoke'):Ignore(),
-    ('delete'):Ignore(),
-    ('grant_access'):Ignore(),
-    ('share_with'):Ignore(),
-    ('inform'):Ignore(),
-    ('notify_proc'):Ignore(),
-    ('collect'):Ignore(),
+    ('ds_access_request'):handler_default,
+    ('ds_consent'):handler_default,
+    ('ds_restirct'):handler_default,
+    ('ds_repeal'):handler_default,
+    ('ds_object'):handler_default,
+    ('legal_grounds'):handler_default,
+    ('ds_revoke'):handler_default,
+    ('delete'):handler_default,
+    ('grant_access'):handler_default,
+    ('share_with'):handler_default,
+    ('inform'):handler_default,
+    ('notify_proc'):handler_default,
+    ('collect'):handler_default,
     
 }
 cause_event = {
-    ('use'):handler_default(),
-    ('delete'):handler_default(),
-    ('ds_deletion_request'):handler_default(),
-    ('ds_access_request'):handler_default(),
-    ('ds_consent'):handler_default(),
-    ('ds_restirct'):handler_default(),
-    ('ds_repeal'):handler_default(),
-    ('ds_object'):handler_default(),
-    ('legal_grounds'):handler_default(),
-    ('ds_revoke'):handler_default(),
-    ('delete'):handler_default(),
-    ('grant_access'):handler_default(),
-    ('share_with'):handler_default(),
-    ('inform'):handler_default(),
-    ('notify_proc'):handler_default(),
-    ('collect'):handler_default(),
+    ('use'):handler_default,
+    ('delete'):handler_default,
+    ('ds_deletion_request'):handler_default,
+    ('ds_access_request'):handler_default,
+    ('ds_consent'):handler_default,
+    ('ds_restirct'):handler_default,
+    ('ds_repeal'):handler_default,
+    ('ds_object'):handler_default,
+    ('legal_grounds'):handler_default,
+    ('ds_revoke'):handler_default,
+    ('delete'):handler_default,
+    ('grant_access'):handler_default,
+    ('share_with'):handler_default,
+    ('inform'):handler_default,
+    ('notify_proc'):handler_default,
+    ('collect'):handler_default,
 }
-
-# class ReverseMapping:
-#     def __init__(self):
-#         self.cause_event = {}
-#         self.supr_event= {}
-    
-#     def create_cause(self):
-#         '''
-#         same as supress
-#         add. handler (for general as proactive) default 
-#         handler for queue: each 
-#         '''
-#         self.cause_event = {
-#             ('p(0)'): Func(Foo().func())
-#         }
-#         return self.cause_event
-        
-#     def get_cause(self):
-#         return self.cause_event
-        
-#     def create_supr(self):
-#         self.supr_event = {
-#         '''
-#         event name should be fixed (use, delete etc.) instead of with parameters, 
-#         for each function generate events
-#         generate for each funtion own mapping 
-#         (could also general mapping for all functions)
-#         '''
-#             ('use(ACCOUNT, 14a-178, 14a-178)'):Func(Foo().func(), 3),
-#             ('use(ACCOUNT, 14a-211, 14a-211)'):Ignore(),
-#             ('use(ACCOUNT, 14a-210, 14a-210)'):CallOther(Foo().func(), Foo().x)
-#             # ('p(0)'): Func(Foo().SubclassFoo.func2())
-#         }
-#     def get_surp(self):
-#         return self.supr_event
-    
 
    
