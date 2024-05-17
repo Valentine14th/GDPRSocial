@@ -36,7 +36,7 @@ names = ['use', 'ds_deletion_request', 'ds_access_request', 'ds_consent', 'ds_re
          'delete', 'grant_access', 'share_with', 'inform', 'notify_proc', 'collect']
 #just return original function
 def handler_default(*args):
-    return (args)
+    return None
 
 def handler_func(*args):
     return args
@@ -50,8 +50,14 @@ for args pattern matching another lambda to return subset of args
 look up ORM 
 '''   
 supr_event = {
-    # ('use'): handler_default(),
-    # ('ds_deletion_request'):handler_default(),
+
+    # '''
+    # valid subset: remove the subset from stuff to do -> repeat until set of stuff to do is empty
+    # no multiple events of same name needed 
+    # '''
+    ('use', 'use', 'use'): lambda a,b,c: print(a,b) if a==b else ('use','use'), 
+    ('use', 'use'): lambda a,b: (print(a)),
+    ('use, collect'):handler_default,
     ('func','use'): handler_default,
     ('use'): handler_default,
     ('ds_access_request'):handler_default,

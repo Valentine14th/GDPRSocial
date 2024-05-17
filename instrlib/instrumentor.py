@@ -53,7 +53,9 @@ class Instrument:
         self.overwrite_setattribute(self,target)
         
         return target
-    '''target added'''
+    '''
+    if something is supr, logic should be done in decorator 
+    '''
     def decorate_function(self, x, f, target, qualname):
         #print('x in func is :' , x)
         #print('f in func is: ', f ,' \n')

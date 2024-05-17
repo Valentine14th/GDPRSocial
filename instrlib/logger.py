@@ -46,7 +46,7 @@ def generateMapping(num):
                 # for alle use impliziert information
                 # mehrere collects verwenden-> im nachsten zeitpunkt mussten mnehrere informs dann entstehen
                 # '''
-                ('Foo.SubclassFoo', 'func2'): Args('collect', '14a-178', '14a-178'),
+                ('Foo.SubclassFoo', 'func2'): multipleEvents('collect', lambda *lists: [(lists[1],sublist,sublist) for sublist in lists[2:]]),
                 ('Foo', 'func'): Args('use', '14a-211', '14a-211'),
                 ('Foo', 'triv'): Simple('tick', lambda *lists, **dic: lists[0].x, lambda *lists, **dic:lists[1])
                 
@@ -76,7 +76,9 @@ def generateSchema(schema, num):
 
         schema.add(('Subclass'), [[types.LambdaType, int]])
     else:
-        schema.add('collect', [[str, str, str]])
+        # schema.add('collect', [[str, str, str]]),
+        schema.add('collect', [[str, str, str], [str, str, str]])
+
         schema.add('use', [[str, str, str]])
         schema.add('tick' , [[]])
         schema.add('x', [[]])
@@ -99,14 +101,12 @@ class Logger:
             # if num_expected_args != num_actual_args:
             #    print(f"Event {name} has a different number of args than in the schema.")       
         self.proc = None
-        self.queue = None
-        self.flags = {}
         self.write = queue.Queue()
         self.enf = WhyEnfRW('whyenf')
+        self.loggedEvents = []
         
-    async def initialize(self, proc, queues):
+    async def initialize(self, proc):
         self.proc = proc
-        self.queue = queues   
         
     def log (self, events, target, orig_func, qualname):
         for idx, event in enumerate(events):
@@ -131,11 +131,11 @@ class Logger:
             else:
                 print(f'Logged event: {event.name}')# with args {events.args} and kwargs {events.kwargs}")
                 stm = self.enf.write(str(event))
-                self.flags[qualname]=False
                 print('stm: ', event)
                 function_queue = queue.Queue()
                 function_queue.put((event, orig_func, qualname))
                 self.write.put(function_queue)
+                self.loggedEvents.append((qualname, orig_func))
                 
     def logattr(self, attr, target):
         if attr in self.schema:

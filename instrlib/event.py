@@ -9,7 +9,6 @@ class Event:
     def get_num_kwargs(self):
         return len(self.kwargs)       
     def __str__(self):
-        
         args = [arg if (not callable(arg)) 
                      else arg.__name__ for arg in self.args]
         args_str = ', '.join(map(str, args))
@@ -97,7 +96,7 @@ class multipleEvents(Event):
     def __call__(self, *args, **kwargs):
         list = [f(*args, **kwargs) for f in self.args]
         dic = {n:f(*args, **kwargs) for (n,f) in self.kwargs.items()}
-        return [Event(self.name, *list, **kwargs), Event(self.name, *args[1:], **dic)]
+        return [Event(self.name, *arg) for arg in list[0]]
                  
 # filter on args and maybe keys
 # class FilterArgs(Event):
