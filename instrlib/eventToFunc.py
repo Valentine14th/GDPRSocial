@@ -1,6 +1,4 @@
 #event to function mappping 
-from foo import Foo
-
 class Func:
     def __init__(self, *args, **kwargs):
         self.args = args
@@ -94,4 +92,54 @@ cause_event = {
     ('collect'):handler_default,
 }
 
-   
+graph = {
+    ('use', 'delete', 'collect'): [('use', 'collect') ,('collect', 'delete')],
+    ('use', 'collect'): ['use', 'collect'],
+    ('collect', 'delete'): ['collect', 'delete'],
+    'use': {},
+    'collect': {},
+    'delete': {}
+}
+
+def calc_max_of_graph(graph):
+    all_v = set(graph.keys())
+    for neighbors in graph.values():
+        all_v.update(neighbors)
+    incoming_dge = set()
+    for neighbors in graph.values():
+        incoming_dge.update(neighbors)
+    max = all_v - incoming_dge
+    print(max)
+    return max
+    
+def max_element(graph, element):
+    res = set()
+    seen = set()
+    res_set = set()
+    max_of_graph = calc_max_of_graph(graph)
+    print(max_of_graph)
+    list_max = list(max_of_graph)
+    print('list', list_max)
+    while not len(list_max) == 0:
+        p = list_max.pop(0)
+        tuple_p = p
+        if not isinstance(p, tuple):
+            tuple_p = (p,)
+        print('p;', tuple_p)
+        conv_p = set(tuple_p)
+        if p in seen:
+            continue
+        seen.add(p)
+        if conv_p.issubset(element) and not conv_p.issubset(res_set):
+            res.add(p)
+            res_set = res_set.union(conv_p)
+        elif len(conv_p.intersection(element))>0:
+            print('neioghbors', graph.get(p))
+            for neigh in graph.get(p):
+                list_max.append(neigh)
+            print('after adding', list_max)
+    print(res)
+    final_res = {elem[0] if len(elem) == 1 else elem for elem in res}
+    print('res', final_res)
+        
+max_element(graph, {'collect', 'use'})

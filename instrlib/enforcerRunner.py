@@ -36,7 +36,6 @@ async def run_ocaml_program(logger, cause_event, supr_event):
     sent_queue = asyncio.PriorityQueue()
 
     timer_flag = asyncio.Event()
-    smth_written = asyncio.Event()
     all_supressed_events = []
     tsp = [0]
     finished = asyncio.Event()
@@ -44,7 +43,7 @@ async def run_ocaml_program(logger, cause_event, supr_event):
     id=0
     limit = 5
     monitor = asyncio.create_task(monitoring(proc, finished, sent_queue, timer_flag))
-    timer = asyncio.create_task(timer_thread(proc, order, limit, tsp, timer_flag, smth_written)) #each sec tick will be written for a total of 10 sec
+    timer = asyncio.create_task(timer_thread(order, limit, tsp, timer_flag)) #each sec tick will be written for a total of 10 sec
     single = queue.Queue()
     
     while not logger.write.empty():
@@ -53,8 +52,8 @@ async def run_ocaml_program(logger, cause_event, supr_event):
             stm = statements.get()
             single.put(stm)
     print(single)
-    send_command = asyncio.create_task(send_command_single(proc, logger, cause_event, supr_event, finished, order, single, id, id_to_func, tsp, all_supressed_events, smth_written))
-    sender = asyncio.create_task(send(proc, order, sent_queue, timer_flag, smth_written, limit))
+    send_command = asyncio.create_task(send_command_single(logger, cause_event, supr_event, finished, order, single, id, id_to_func, tsp, all_supressed_events))
+    sender = asyncio.create_task(send(proc, order, sent_queue, limit))
     await logger.initialize(proc)
     send_command_tasks = []
     statements = queue.Queue()
@@ -97,7 +96,7 @@ def check_tuple_in_mapping(supr_event, given_tuple):
     return None
 
     
-async def send_command_single(proc, logger, cause_event, supr_event, finished, order, statements, id, id_to_func, time, all_supressed_events, smth_written):
+async def send_command_single(logger, cause_event, supr_event, finished, order, statements, id, id_to_func, time, all_supressed_events):
     def parse_event(lines, idx, qualname):
         # print('cause line reached : ', lines[idx])
         idx+=1
@@ -173,11 +172,7 @@ async def send_command_single(proc, logger, cause_event, supr_event, finished, o
         stm = logger.enf.write(str(event), tsp)
         # print('put into whyenf: ', stm, 'thread id: ', id)
         # print('orig_func ' , orig_func)
-        '''another thread should write into stdin'''
-        # proc.stdin.write(stm)
-        # await proc.stdin.drain()
         await order.put((tsp+0.1, (id, singleQueue, stm)))
-        smth_written.set()
         
     while True:
         if not singleQueue.empty():
@@ -197,7 +192,7 @@ async def send_command_single(proc, logger, cause_event, supr_event, finished, o
         print("finished processing queue.: origional func return value:", qualname, '\n')        
     return
 
-async def send_command(proc, logger, cause_event, supr_event, finished, order, statements, id, id_to_func, time, all_supressed_events, smth_written):
+async def send_command(logger, cause_event, supr_event, finished, order, statements, id, id_to_func, time, all_supressed_events):
     def parse_event(lines, idx, qualname):
         # print('cause line reached : ', lines[idx])
         idx+=1
@@ -274,8 +269,6 @@ async def send_command(proc, logger, cause_event, supr_event, finished, order, s
         tsp = time[0]
         stm = logger.enf.write(str(event), tsp)
         # print('put into whyenf: ', stm, 'thread id: ', id)
-        # proc.stdin.write(stm)
-        # await proc.stdin.drain()
         await order.put((tsp+0.1, (id, singleQueue, stm)))
 
     while True:
@@ -295,7 +288,7 @@ async def send_command(proc, logger, cause_event, supr_event, finished, order, s
         print("finished processing queue.: origional func return value:", qualname, '\n')        
     return
 
-async def timer_thread(proc, order, duration, time, timer_flag, smth_written):
+async def timer_thread(order, duration, time, timer_flag):
     tsp = time[0]
     while tsp<duration:
         tsp = time[0]
@@ -303,17 +296,13 @@ async def timer_thread(proc, order, duration, time, timer_flag, smth_written):
         stm = logger.enf.write('tick()', tsp)
         # print('put into whyenf: ', stm)
         await order.put((tsp, (tsp, queue.Queue(), stm)))
-        '''another thread should write to stdin'''
-        # proc.stdin.write(stm)
-        # await proc.stdin.drain()
         await asyncio.sleep(1)
         time[0]= time[0]+1
     timer_flag.set()
     print('everything counted')
-    # proc.stdin.close()
     return
 
-async def send(proc, prio_queue, sent_queue, timer_flag, smth_written, limit):
+async def send(proc, prio_queue, sent_queue, limit):
     count = 0
     while count< limit:
         tsp, (id, innerqueue, stm) = await prio_queue.get()
@@ -323,6 +312,7 @@ async def send(proc, prio_queue, sent_queue, timer_flag, smth_written, limit):
         await sent_queue.put((tsp, (id, innerqueue, stm)))
         count = tsp
     proc.stdin.close()  
+    
 async def monitoring(proc, finished, order, timer_flag):
     print("Output from OCaml program:")
     async def getstm(proc, msg):

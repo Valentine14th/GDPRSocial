@@ -46,6 +46,7 @@ def generateMapping(num):
                 # for alle use impliziert information
                 # mehrere collects verwenden-> im nachsten zeitpunkt mussten mnehrere informs dann entstehen
                 # '''
+                #this creates multiple events 
                 ('Foo.SubclassFoo', 'func2'): multipleEvents('collect', lambda *lists: [(lists[1],sublist,sublist) for sublist in lists[2:]]),
                 ('Foo', 'func'): Args('use', '14a-211', '14a-211'),
                 ('Foo', 'triv'): Simple('tick', lambda *lists, **dic: lists[0].x, lambda *lists, **dic:lists[1])
