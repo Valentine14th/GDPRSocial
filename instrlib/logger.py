@@ -5,8 +5,8 @@ from enforcerRW import *
 import types
 import asyncio
 import queue
-import threading 
-import concurrent
+from enforcerRunner import monitoring, timing, send
+from eventToFunc import supr_event_map, cause_event_map
 #mapping used to generate events
 def generateMapping(num):
     if num==1:
@@ -27,16 +27,6 @@ def generateMapping(num):
             }
         )
         return mapping 
-    elif num ==2 :
-        mapping = InstrMapping(
-            {
-                ('Foo', 'func'): Simple(b'@4'),
-                ('Foo', 'name'): Simple(b'@1', 'x', ),
-                ('Foo', 'triv'): Simple(b'@2 p(1) p(2) p(6)', lambda *lists, **dic: lists[0].x, lambda *lists, **dic:lists[1]),
-                ('Foo.SubclassFoo', 'func2'): Simple(b'@3', 1,3),
-                ('Foo', 'x'): Simple(b'@4 p(3)'),
-            }
-        )
     elif num == 3:
          mapping = InstrMapping(
             {
@@ -49,12 +39,15 @@ def generateMapping(num):
                 #this creates multiple events 
                 ('Foo.SubclassFoo', 'func2'): multipleEvents('collect', lambda *lists: [(lists[1],sublist,sublist) for sublist in lists[2:]]),
                 ('Foo', 'func'): Args('use', '14a-211', '14a-211'),
-                ('Foo', 'triv'): Simple('tick', lambda *lists, **dic: lists[0].x, lambda *lists, **dic:lists[1])
-                
+                ('Foo', 'triv'): Simple('tick', lambda *lists, **dic: lists[0].x, lambda *lists, **dic:lists[1]),
+                ('Foo', 'name'): Generic('delete', lambda *lists: ('14a-211', '14a-211', 'a')),
             }
         )
     return mapping 
 mapping = generateMapping(3)
+map_attrs = InstrMapping({
+    
+})
 #schema for defining which types should be checked for 
 def generateSchema(schema, num):
     if (num==1): 
@@ -66,22 +59,11 @@ def generateSchema(schema, num):
         #schema.add(('Func 2'), [int])
         schema.add(('y'), [[]])
         schema.add(('Subclass'), [[types.LambdaType, int]])
-    elif num==2:
-        schema.add((b'@0'), [[]])
-        schema.add((b'@1'), [[]])
-        schema.add((b'@2 p(1) p(2) p(6)'), [[]])
-        schema.add((b'@4 p(3)'), [[]])
-        schema.add((b'@4'), [[]])
-        schema.add(('y'), [[]])
-        schema.add(('x'), [[]])
-
-        schema.add(('Subclass'), [[types.LambdaType, int]])
     else:
-        # schema.add('collect', [[str, str, str]]),
         schema.add('collect', [[str, str, str], [str, str, str]])
-
         schema.add('use', [[str, str, str]])
         schema.add('tick' , [[]])
+        schema.add('delete', [[str, str, str]])
         schema.add('x', [[]])
 schema = Schema()
 generateSchema(schema, 3)
@@ -102,15 +84,51 @@ class Logger:
             # if num_expected_args != num_actual_args:
             #    print(f"Event {name} has a different number of args than in the schema.")       
         self.proc = None
-        self.write = queue.Queue()
         self.enf = WhyEnfRW('whyenf')
-        self.loggedEvents = []
+        self.supr_events = []
+        self.cause_events = []
+        self.write_prio = None
+        self.read_queue = None
+        self.time_limit = 5
+        self.current_time = 0
+        self.finished = None
+        self.monitor = None
+        self.timerflag = None
+        self.map_attrs = map_attrs
+
+    async def initialize(self, cmd):
+        self.proc = await asyncio.create_subprocess_exec(
+        *cmd,
+        stdin=asyncio.subprocess.PIPE,
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.PIPE,
+        )
+        self.write_prio = asyncio.PriorityQueue()
+        self.read_queue = asyncio.Queue()
+        self.finished = asyncio.Event()
+        self.timerflag = asyncio.Event()
+        self.written = asyncio.Event()
+        print("Subprocess created:", self.proc)
+
+    async def start(self,run_foo_methods, decorated_foo):
+        self.timer = asyncio.create_task(timing(self, self.write_prio, self.time_limit, self.timerflag)) #each sec tick will be written for a total of 10 sec
+        self.monitor = asyncio.create_task(monitoring(self.proc, self.finished, self.read_queue, self.timerflag))
+        sender = asyncio.create_task(send(self.proc, self.write_prio, self.read_queue, self.time_limit, self.written))
+        foo_task = asyncio.create_task(run_foo_methods(decorated_foo))
+        # foo_task2 = asyncio.create_task(run_foo_methods(decorated_foo))
+        num_running_tasks = len(asyncio.all_tasks())
+        print(f"There are {num_running_tasks} tasks currently running")
+        await self.timer 
+        await sender
+        await self.monitor
+        # await foo_task2
+        await foo_task
+    
+   
         
-    async def initialize(self, proc):
-        self.proc = proc
-        
-    def log (self, events, target, orig_func, qualname):
+    async def log(self, events, target, orig_func, qualname):
         for idx, event in enumerate(events):
+            print('current event', event)
             if event.name not in self.schema: 
                 print(f'event {event} in not defined in the schema')
                 continue
@@ -125,28 +143,92 @@ class Logger:
             schema_types = self.schema.get_types(event.name)[idx]
             #check that each argument has correct type
             for arg, arg_type in zip(mapped_event, schema_types):
-                # type(arg) is arg_type
                 if type(arg) is not arg_type:
                     print(f"Type mismatch for event {event}. Expected {arg_type}, got {type(arg)}.")
+                    return
+            cause_flag = False
+            supr_flag = False
+            print(f'Logged eventing: {event.name}')# with args {events.args} and kwargs {events.kwargs}")
+            # async with self.time_lock:
+            stm = self.enf.write(str(event), self.current_time)
+            # print('stm: ', event)
+            singleQueue  =asyncio.Queue()
+            tsp = self.current_time
+            item = TimedEvent(tsp+0.1,(tsp, singleQueue, stm))
+            # print('put into whyenf: ', stm)
+            await self.write_prio.put(item)
+            while True:
+                if not singleQueue.empty():
+                    while not singleQueue.empty():
+                        cause_flag, supr_flag = await self.get_command(qualname, cause_flag, supr_flag, singleQueue)    
                     break
-            else:
-                print(f'Logged event: {event.name}')# with args {events.args} and kwargs {events.kwargs}")
-                stm = self.enf.write(str(event))
-                print('stm: ', event)
-                function_queue = queue.Queue()
-                function_queue.put((event, orig_func, qualname))
-                self.write.put(function_queue)
-                self.loggedEvents.append((qualname, orig_func))
+                elif self.finished.is_set():
+                    break
+                else: 
+                    maxinterval = 1
+                    await asyncio.sleep(0.1)
+                    # await asyncio.sleep(random.uniform(0,min(curr, maxinterval)))
+        return cause_flag, supr_flag, self.cause_events, self.supr_events
+                    
                 
     def logattr(self, attr, target):
         if attr in self.schema:
             print(f"Logged event: {attr}")
-            #self.write.put()
         else:
-            print(f'attribute is not defined in schema or mapping, no logging')
-        
-        
-        
-       
-# reverse_cau = ReverseMapping.get_cause(rev)
+            print(f'attribute is not defined in schema, no logging')
     
+    async def get_command(self,qualname, cause_flag, supr_flag, singleQueue):
+        while True:
+            stms = await singleQueue.get()
+            # print('got from queue:\n ', stm)
+            while not stms.empty():
+                stm = stms.get()
+                lines = stm.splitlines()
+                idx = 0
+                while idx < len(lines):
+                    line = lines[idx]
+                    if 'Cause'  in line:
+                        cause_flag = True
+                        # print(line)
+                        idx, _ = self.parse_event(lines, idx , qualname)
+                    if 'Suppress' in line:
+                        supr_flag=True
+                        # print(line)
+                        idx, _ = self.parse_event(lines, idx, qualname)
+                    else:
+                        # print(line)
+                        idx+=1
+            if singleQueue.empty():
+                break
+        return cause_flag, supr_flag
+    
+    def parse_event(self, lines, idx, qualname):
+            idx+=1
+            causes = []
+            while idx < len(lines):
+                line = lines[idx]
+                if 'OK' in line:
+                    break
+                causes.append(line)
+                idx += 1
+            print('case: \n', causes)
+            names = []    
+            for arg in causes:
+                start_index = arg.find('(')
+                end_index = arg.find(')')
+            name = arg[:start_index].strip()
+            args = arg[start_index+1:end_index].strip()
+            
+            names.append((name,args))
+            for name, arg in names:
+                # print('name: ' , name, 'qualnanem', qualname)
+                # if (qualname, name) in supr_event_map:
+                #     print('supress specific function', supr_event_map.get(name)(orig_func))
+                #     continue
+                if name in cause_event_map:
+                    self.cause_events.append(name)
+                    print('causables: \n' , name)
+                if name in supr_event_map:
+                    self.supr_events.append(name)
+                    print('suppressables:\n ' , name)
+            return idx, names
