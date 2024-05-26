@@ -5,7 +5,7 @@ from enforcerRW import *
 
 async def send(proc, write_prio, read_queue, time_limit, flag):
     tsp = 0
-    while tsp < time_limit-1:
+    while tsp < time_limit-1:# or not flag.is_set():
         stm = ''
         event = await write_prio.get()
         tsp = event.tsp
@@ -79,7 +79,7 @@ async def timing(logger, order, duration, timer_flag):
         await asyncio.sleep(1)
         logger.current_time+=1
 
-    timer_flag.set()
+    # timer_flag.set()
     print('everything counted')
     return    
 

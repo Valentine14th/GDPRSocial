@@ -40,7 +40,9 @@ def generateMapping(num):
                 ('Foo.SubclassFoo', 'func2'): multipleEvents('collect', lambda *lists: [(lists[1],sublist,sublist) for sublist in lists[2:]]),
                 ('Foo', 'func'): Args('use', '14a-211', '14a-211'),
                 ('Foo', 'triv'): Simple('tick', lambda *lists, **dic: lists[0].x, lambda *lists, **dic:lists[1]),
-                ('Foo', 'name'): Generic('delete', lambda *lists: ('14a-211', '14a-211', 'a')),
+                ('Foo', 'name'): Generic('delete', lambda *lists: ('ACCOUNT', '14a-211', '14a-211')),
+                ('Foo', 'x'): Generic('delete', lambda *lists: ('ACCOUNT', '14a-201', '14a-201')),
+
             }
         )
     return mapping 
@@ -87,9 +89,11 @@ class Logger:
         self.enf = WhyEnfRW('whyenf')
         self.supr_events = []
         self.cause_events = []
+        self.supr_enc = {}
+        self.cause_enc = {}
         self.write_prio = None
         self.read_queue = None
-        self.time_limit = 5
+        self.time_limit = 7
         self.current_time = 0
         self.finished = None
         self.monitor = None
@@ -118,64 +122,77 @@ class Logger:
         # foo_task2 = asyncio.create_task(run_foo_methods(decorated_foo))
         num_running_tasks = len(asyncio.all_tasks())
         print(f"There are {num_running_tasks} tasks currently running")
+        print(asyncio.get_event_loop())
         await self.timer 
         await sender
         await self.monitor
         # await foo_task2
         await foo_task
-    
-   
-        
+                
     async def log(self, events, target, orig_func, qualname):
-        for idx, event in enumerate(events):
-            print('current event', event)
-            if event.name not in self.schema: 
-                print(f'event {event} in not defined in the schema')
-                continue
-            num_actual_args = event.get_num_args() + event.get_num_kwargs()
-            schema_types = schema.get_types(event.name)
-            num_expected_args = len(schema_types[idx])
-            if num_expected_args != num_actual_args:
-               print(f"Event {event.name} has a different number of args than in the schema.")
-               continue       
-            mapped_event = list(event.args)
-            mapped_event.extend(event.kwargs.values())
-            schema_types = self.schema.get_types(event.name)[idx]
-            #check that each argument has correct type
-            for arg, arg_type in zip(mapped_event, schema_types):
-                if type(arg) is not arg_type:
-                    print(f"Type mismatch for event {event}. Expected {arg_type}, got {type(arg)}.")
-                    return
+        if not self.checkType(events):
+           return 
+        allEvents = ' '.join(map(str, events))        
+        cause_flag = False
+        supr_flag = False
+        stm = self.enf.write((allEvents), self.current_time)
+        # print('stm: ', event)
+        singleQueue = asyncio.Queue()
+        tsp = self.current_time
+        item = TimedEvent(tsp+0.1,(tsp, singleQueue, stm))
+        # print('put into whyenf: ', stm)
+        await self.write_prio.put(item)
+        # while not singleQueue.empty():
+        #     cause_flag, supr_flag = await self.get_command(qualname, cause_flag, supr_flag, singleQueue) 
+        while True:
+            if not singleQueue.empty():
+                while not singleQueue.empty():
+                    cause_flag, supr_flag = await self.get_command(qualname, cause_flag, supr_flag, singleQueue)    
+                break
+            elif self.finished.is_set():
+                break
+            else: 
+                maxinterval = 1
+                await asyncio.sleep(0.1)
+        return cause_flag, supr_flag, self.cause_events, self.supr_events
+                    
+                
+    async def logattr(x,self,  attr, target, loop):
+        stm = ''
+        # loop = asyncio.get_running_loop()
+        tsp = self.current_time
+
+        if attr in self.schema:
             cause_flag = False
             supr_flag = False
-            print(f'Logged eventing: {event.name}')# with args {events.args} and kwargs {events.kwargs}")
-            # async with self.time_lock:
-            stm = self.enf.write(str(event), self.current_time)
-            # print('stm: ', event)
-            singleQueue  =asyncio.Queue()
+            print(f"Logged event: {attr}")
+            event = Args('collect', 'ACCOUNT', '14a-200', '14a-200')
+            stm = str(event)
+            print('stm ,' ,stm)
+            stm = self.enf.write((stm), self.current_time)
+ 
+
+            singleQueue = asyncio.Queue()
             tsp = self.current_time
+            print(tsp)
             item = TimedEvent(tsp+0.1,(tsp, singleQueue, stm))
-            # print('put into whyenf: ', stm)
+            print('putting into whyenf: ', stm)
             await self.write_prio.put(item)
+            # asyncio.run_coroutine_threadsafe(self.write_prio.put(item), loop)   
             while True:
                 if not singleQueue.empty():
                     while not singleQueue.empty():
+                        qualname = ''
                         cause_flag, supr_flag = await self.get_command(qualname, cause_flag, supr_flag, singleQueue)    
                     break
                 elif self.finished.is_set():
                     break
                 else: 
                     maxinterval = 1
-                    await asyncio.sleep(0.1)
-                    # await asyncio.sleep(random.uniform(0,min(curr, maxinterval)))
-        return cause_flag, supr_flag, self.cause_events, self.supr_events
-                    
-                
-    def logattr(self, attr, target):
-        if attr in self.schema:
-            print(f"Logged event: {attr}")
+                    await asyncio.sleep(0.1)     
         else:
             print(f'attribute is not defined in schema, no logging')
+        return attr
     
     async def get_command(self,qualname, cause_flag, supr_flag, singleQueue):
         while True:
@@ -217,7 +234,7 @@ class Logger:
                 start_index = arg.find('(')
                 end_index = arg.find(')')
             name = arg[:start_index].strip()
-            args = arg[start_index+1:end_index].strip()
+            args = arg[start_index:end_index+1]
             
             names.append((name,args))
             for name, arg in names:
@@ -226,9 +243,40 @@ class Logger:
                 #     print('supress specific function', supr_event_map.get(name)(orig_func))
                 #     continue
                 if name in cause_event_map:
+                    if name not in self.supr_enc:
+                        self.supr_enc[name] = (arg)
+                    else:
+                        self.supr_enc[name] = self.supr_enc[name], (arg)
                     self.cause_events.append(name)
                     print('causables: \n' , name)
                 if name in supr_event_map:
+                    if name not in self.cause_enc:
+                        self.cause_enc[name] = (arg)
+                    else:
+                        self.cause_enc[name] = self.cause_enc[name], (arg)
                     self.supr_events.append(name)
                     print('suppressables:\n ' , name)
             return idx, names
+    
+    def checkType(self, events):
+         for idx, event in enumerate(events):
+            print('current event', event)
+            if event.name not in self.schema: 
+                print(f'event {event} in not defined in the schema')
+                return False
+            num_actual_args = event.get_num_args() + event.get_num_kwargs()
+            schema_types = schema.get_types(event.name)
+            num_expected_args = len(schema_types[idx])
+            if num_expected_args != num_actual_args:
+                print(f"Event {event.name} has a different number of args than in the schema.")
+                return False
+            mapped_event = list(event.args)
+            mapped_event.extend(event.kwargs.values())
+            schema_types = self.schema.get_types(event.name)[idx]
+            #check that each argument has correct type
+            for arg, arg_type in zip(mapped_event, schema_types):
+                if type(arg) is not arg_type:
+                    print(f"Type mismatch for event {event}. Expected {arg_type}, got {type(arg)}.")
+                    return False
+            print(f'Logged eventing: {event.name}')# with args {events.args} and kwargs {events.kwargs}")
+            return True
