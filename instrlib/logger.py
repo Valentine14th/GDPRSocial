@@ -43,6 +43,7 @@ def generateMapping(num):
                 ('Foo', 'name'): Generic('delete', lambda *lists: ('ACCOUNT', '14a-211', '14a-211')),
                 ('Foo', 'x'): Generic('delete', lambda *lists: ('ACCOUNT', '14a-201', '14a-201')),
 
+
             }
         )
     return mapping 
@@ -129,7 +130,7 @@ class Logger:
         # await foo_task2
         await foo_task
                 
-    async def log(self, events, target, orig_func, qualname):
+    async def log(self, events, qualname):
         if not self.checkType(events):
            return 
         allEvents = ' '.join(map(str, events))        
@@ -157,32 +158,30 @@ class Logger:
         return cause_flag, supr_flag, self.cause_events, self.supr_events
                     
                 
-    async def logattr(x,self,  attr, target, loop):
+    async def logattr(x, self, events, attr, target, loop):
         stm = ''
         # loop = asyncio.get_running_loop()
         tsp = self.current_time
-
+        if not self.checkType(events):
+           return 
         if attr in self.schema:
             cause_flag = False
             supr_flag = False
-            print(f"Logged event: {attr}")
-            event = Args('collect', 'ACCOUNT', '14a-200', '14a-200')
-            stm = str(event)
-            print('stm ,' ,stm)
-            stm = self.enf.write((stm), self.current_time)
- 
-
+            allEvents = ' '.join(map(str, events))        
+            cause_flag = False
+            supr_flag = False
+            stm = self.enf.write((allEvents), self.current_time)
+            # print('stm: ', event)
             singleQueue = asyncio.Queue()
             tsp = self.current_time
-            print(tsp)
             item = TimedEvent(tsp+0.1,(tsp, singleQueue, stm))
-            print('putting into whyenf: ', stm)
+            # print('put into whyenf: ', stm)
             await self.write_prio.put(item)
             # asyncio.run_coroutine_threadsafe(self.write_prio.put(item), loop)   
             while True:
                 if not singleQueue.empty():
                     while not singleQueue.empty():
-                        qualname = ''
+                        qualname = attr
                         cause_flag, supr_flag = await self.get_command(qualname, cause_flag, supr_flag, singleQueue)    
                     break
                 elif self.finished.is_set():
@@ -192,7 +191,7 @@ class Logger:
                     await asyncio.sleep(0.1)     
         else:
             print(f'attribute is not defined in schema, no logging')
-        return attr
+        return cause_flag, supr_flag, self.cause_events, self.supr_events
     
     async def get_command(self,qualname, cause_flag, supr_flag, singleQueue):
         while True:

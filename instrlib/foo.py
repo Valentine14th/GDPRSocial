@@ -28,46 +28,46 @@ logger = Logger(mapping, schema)
 # @Instrument(mapping, logger, supressed, caused)
 #example class to be decorated
 class Foo:
-    def __init__(logger):
-        logger.name = 'hello'
-    def func(logger, *arg, **kwargs):
+    def __init__(self):
+        self.name = 'hello'
+    def func(self, *arg, **kwargs):
         print ('method')
         def inner():
             print('inner')
         inner()
         return 'inner'
-    def triv(logger, *args, **kwargs):
-        print(args)
+    def triv(self, *args, **kwargs):
+        print(self)
     x = 5
     @property
-    def name(logger):
-        return logger.__name
+    def name(self):
+        return self.__name
     @name.setter
-    def name(logger, value):
-        logger.__name = value
+    def name(self, value):
+        self.__name = value
     
     @name.deleter
-    def name(logger):
-        print(logger.__name, "is deleted.")
+    def name(self):
+        print(self.__name, "is deleted.")
         del logger.__name 
     
     class SubclassFoo:
-        def __init__(logger):
-            logger.__name2 = 'hello2'
-        def func2(logger, *arg, **kwargs):
+        def __init__(self):
+            self.__name2 = 'hello2'
+        def func2(self, *arg, **kwargs):
             print('func2')
             return '3'
         y = 1
         @property
-        def name2(logger):
-            return logger.__name2
+        def name2(self):
+            return self.__name2
         @name2.setter
-        def name2(logger, value):
-            logger.__name2 = value
+        def name2(self, value):
+            self.__name2 = value
         @name2.deleter
-        def name2(logger):
-            print(logger.__name2, "is deleted.")
-            del logger.__name2 
+        def name2(self):
+            print(self.__name2, "is deleted.")
+            del self.__name2 
 
 async def main(loop):
     await logger.initialize(command_reac3)
@@ -99,7 +99,7 @@ async def run_foo_methods(decorated_foo):
     # # print(b.name, '\n')
     # # del b.name
     b = Foo()
-    c=Foo().SubclassFoo()
+    c = Foo().SubclassFoo
     print(b.x)
     print(await c.func2('ACCOUNT', '14a-178', '14a-179'), '\n')
     print(await b.func('ACCOUNT','14a-211', '14a-211'), '\n')

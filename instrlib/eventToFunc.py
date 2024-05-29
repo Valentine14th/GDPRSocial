@@ -21,21 +21,23 @@ look up ORM
 supr_event_map = {
     # ('use', 'use', 'use'): lambda a,b,c: print(a,b) if a==b else ('use','use'), 
     # ('use', 'use'): lambda a,b: (print(a)),
-    ('use, collect'):handler_default,
-    ('func','use'): handler_default,
+    ('use', 'delete', 'collect'):handler_default,
+    ('use', 'collect'):handler_default,
+    ('collect', 'delete'):handler_default,
+    # ('func','use'): handler_default,
     ('use'): handler_default,
-    ('ds_access_request'):handler_default,
-    ('ds_consent'):handler_default,
-    ('ds_restirct'):handler_default,
-    ('ds_repeal'):handler_default,
-    ('ds_object'):handler_default,
-    ('legal_grounds'):handler_default,
-    ('ds_revoke'):handler_default,
+    # ('ds_access_request'):handler_default,
+    # ('ds_consent'):handler_default,
+    # ('ds_restirct'):handler_default,
+    # ('ds_repeal'):handler_default,
+    # ('ds_object'):handler_default,
+    # ('legal_grounds'):handler_default,
+    # ('ds_revoke'):handler_default,
     ('delete'):handler_default,
-    ('grant_access'):handler_default,
-    ('share_with'):handler_default,
-    ('inform'):handler_default,
-    ('notify_proc'):handler_default,
+    # ('grant_access'):handler_default,
+    # ('share_with'):handler_default,
+    # ('inform'):handler_default,
+    # ('notify_proc'):handler_default,
     ('collect'):handler_default,
 }
 cause_event_map = {
@@ -62,12 +64,32 @@ graph = {
     ('use', 'delete', 'collect'): [('use', 'collect') ,('collect', 'delete')],
     ('use', 'collect'): ['use', 'collect'],
     ('collect', 'delete'): ['collect', 'delete'],
-    'use': {},
-    'collect': {},
-    'delete': {},
-    'search':{}
+    ('use'): {},
+    ('collect'): {},
+    ('delete'): {},
 }
-
+def generate_graph(dic):
+    # graph = {}
+    subset_relations = {}
+    keys = [key if isinstance(key, tuple) else (key,) for key in dic.keys()]
+    for key in keys:
+        subset_relations[key] = []
+        for key2 in keys:
+            if key != key2 and is_subset(key2, key):
+                subset_relations[key].append(key2)
+    for key in subset_relations:
+        subset_relations[key] = [
+            subset for subset in subset_relations[key]
+            if not any(is_subset(subset, other) and subset != other for other in subset_relations[key])
+        ]
+    print(subset_relations)
+    return subset_relations
+    
+def is_subset(smaller, larger):
+    if isinstance(smaller, tuple) and isinstance(larger, tuple):
+        return set(smaller).issubset(set(larger))
+    return False        
+    
 def calc_max_of_graph(graph):
     all_v = set(graph.keys())
     # for neighbors in graph.values():
@@ -108,3 +130,6 @@ def max_element(graph, element):
     final_res = {elem[0] if len(elem) == 1 else elem for elem in res}
     print('res', final_res)
     return final_res
+# max_element(graph, {'use', 'delete'})
+g = generate_graph(supr_event_map)
+max_element(g, {'use', 'delete'})

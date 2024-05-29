@@ -28,3 +28,15 @@ class TimedEvent:
     # def __iter__(self):
     #     yield self.tsp
     #     yield self.event_tuple
+    
+    
+import sys
+import threading
+
+# print_lock = threading.Lock()
+
+# def safe_print(*args, **kwargs):
+#     with print_lock:
+#         print(*args, **kwargs)
+
+# sys.stdout.write = safe_print
