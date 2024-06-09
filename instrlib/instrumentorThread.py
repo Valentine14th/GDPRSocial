@@ -4,6 +4,7 @@ import concurrent.futures
 import threading
 from eventToFunc import *
 from enforcerRW import *
+import time 
 ''''
 TODO: compare logging time stamp with actual call of call
 '''
@@ -59,10 +60,7 @@ class Instrument:
         print('x in func is :' , x)
         print('f in func is: ', f ,' \n')
         def wrapper(*args, **kwargs):
-            event  = threading.Event()
-            print(f(*args, **kwargs))
-            cause_flag, supr_flag, cause_events, supr_events = self.logger.log(f(*args, **kwargs), qualname, event)
-            event.wait()
+            cause_flag, supr_flag, cause_events, supr_events = self.checkRoundTripTime(x, f, qualname, 1, *args, **kwargs)
             print('event: ', f(*args, **kwargs))
             # all_args = {event.args for event in f(*args, **kwargs)}
             if supr_flag:
@@ -87,9 +85,11 @@ class Instrument:
         print('f_get is: ', f)
         def getter_wrapper(*args, **kwargs):
             print('event getter:', f(*args, **kwargs))
-            event = threading.Event()
-            cause_flag, supr_flag, cause_events, supr_events = (self.logger.log(f(*args, **kwargs), qualname))
-            event.wait() 
+            cause_flag, supr_flag, cause_events, supr_events = self.checkRoundTripTime(x, f, qualname, 1, *args, **kwargs)
+
+            # event = threading.Event()
+            # cause_flag, supr_flag, cause_events, supr_events = (self.logger.log(f(*args, **kwargs), qualname))
+            # event.wait() 
             res = self.check_supr_or_cause(cause_flag, supr_flag, cause_events, supr_events, x.fget(*args, **kwargs))
             print('result prop get', res)
             return x.fget(*args, **kwargs)
@@ -97,9 +97,7 @@ class Instrument:
         def setter_wrapper(*args, **kwargs):
             print('event setter:', f(*args, **kwargs))
             def async_wrapper():
-                event = threading.Event()
-                cause_flag, supr_flag, cause_events, supr_events =  (self.logger.log(f(*args, **kwargs), qualname, event))
-                event.wait()
+                cause_flag, supr_flag, cause_events, supr_events = self.checkRoundTripTime(x, f, qualname, 1, *args, **kwargs)
                 res = self.check_supr_or_cause(cause_flag, supr_flag, cause_events, supr_events, x.fset(*args, **kwargs))
                 print('result prop set', res)
                 return res
@@ -110,7 +108,7 @@ class Instrument:
         def delete_wrapper(*args, **kwargs):
             print('event deleter:', f(*args, **kwargs))
             def async_wrapper():
-                cause_flag, supr_flag, cause_events, supr_events =  (self.logger.log(f(*args, **kwargs), qualname))
+                cause_flag, supr_flag, cause_events, supr_events = self.checkRoundTripTime(x, f, qualname, 1, *args, **kwargs)
                 res = self.check_supr_or_cause(cause_flag, supr_flag, cause_events, supr_events, x.fdel(*args, **kwargs))
                 return res
             # tsk.add_done_callback(finish)
@@ -128,9 +126,10 @@ class Instrument:
                     print(f"Custom __getattribute__ called for attribute '{name}'")
 
                     f = instr.logger.mapping[(qualname,name)]
-                    event = threading.Event()
-                    cause_flag, supr_flag, cause_events, supr_events = instr.logger.logattr(instr.logger, f(name), name, self, event)
-                    event.wait()
+                    cause_flag, supr_flag, cause_events, supr_events = instr.checkRoundTripTimeAttr(instr, f, name, 1)
+                    # event = threading.Event()
+                    # cause_flag, supr_flag, cause_events, supr_events = instr.logger.logattr(instr.logger, f(name), name, self, event)
+                    # event.wait()
                     res = instr.check_supr_or_cause(cause_flag, supr_flag, cause_events, supr_events, original_getattribute(self, name))
                     print('resulting', res)
                     return res
@@ -146,9 +145,10 @@ class Instrument:
                     return super(cls, self).__setattr__(name, val)
                 if hasattr(cls, name) and not isinstance(getattr(cls, name), property) and not callable(getattr(cls, name)):
                     print(f"Custom __getattribute__ called for attribute '{name}'")
-                    event = threading.Event()
-                    cause_flag, supr_flag, cause_events, supr_events = instr.logger.logattr(instr.logger, f(name), name, self, event)
-                    event.wait()
+                    cause_flag, supr_flag, cause_events, supr_events = instr.checkRoundTripTimeAttr(instr, f, name, 1)
+                    res = instr.check_supr_or_cause(cause_flag, supr_flag, cause_events, supr_events, original_getattribute(self, name))
+                    print('resulting', res)
+                    return res
                 
                 return super(cls, self).__setattr__(name, val)                
             cls.__setattr__ = custom_setattribute
@@ -170,3 +170,25 @@ class Instrument:
                 print(supr_event_map.get(handler)(self.logger.cause_enc.get(extracted_args)))
             return
         return orig
+    
+    def checkRoundTripTime(self, x, f, qualname, eps, *args, **kwargs):
+        start = time.time()
+        event = threading.Event()
+        cause_flag, supr_flag, cause_events, supr_events = self.logger.log(f(*args, **kwargs), qualname, event)
+        event.wait()
+        end = time.time()
+        print(f"time passed {end-start}" );
+        if (end-start > eps):
+            print(f"consider increasing the time unit, thr roundtrip time is more than {eps} currently")
+        return cause_flag, supr_flag, cause_events, supr_events
+    
+    def checkRoundTripTimeAttr(self, instr, f, name, eps):
+        start = time.time()
+        event = threading.Event()
+        cause_flag, supr_flag, cause_events, supr_events = instr.logger.logattr(instr.logger, f(name), name, self, event)
+        event.wait()
+        end = time.time()
+        print(f"time passed {end-start}" );
+        if (end-start > eps):
+            print(f"consider increasing the time unit, thr roundtrip time is more than {eps} currently")
+        return cause_flag, supr_flag, cause_events, supr_events
