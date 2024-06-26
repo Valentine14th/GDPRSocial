@@ -1,4 +1,4 @@
-from instrumentorThread import Instrument
+from instrumentorThread import Instrument #, check
 # from syncInstrumentor import Instrument
 from loggerThread import Logger, mapping, schema#, run_ocaml_program
 from enforcerRunnerThreading import monitoring, timing, send
@@ -25,11 +25,15 @@ command_limitation = [
 caused = []
 supressed = []
 logger = Logger(mapping, schema)
-@Instrument(mapping, logger, supressed, caused, '')
+instr_dec = Instrument(mapping, logger, supressed, caused, '')
+@instr_dec
+# @Instrument(mapping, logger, supressed, caused, '')
 #example class to be decorated
 class Foo:
     def __init__(logger):
         logger.name = 'hello'
+    # def __del__(self):
+    #     print('deleting instance of Foo')
     def func(logger, *arg, **kwargs):
         print ('method')
         def inner():
@@ -70,7 +74,8 @@ class Foo:
             del logger.__name2 
 
 def main():
-    logger.initialize(command_limitation, run_foo_methods)
+    logger.initialize(command_reac3, run_foo_methods)
+    pass
     # instr = Instrument(mapping, logger, supressed, caused, '')
     # decorated_foo = instr(Foo)
     # await run_foo_methods(decorated_foo)
@@ -82,6 +87,8 @@ def run_foo_methods():
     # instance = decorated_foo()
     # subclass_instance = instance.SubclassFoo()
     b = Foo()
+    # print(dir(b))
+    # print(hasattr(b, '__del__'))
     c = Foo().SubclassFoo 
     # await subclass_instance.func2('ACCOUNT', '14a-212', '14a-214')
     # await instance.func('ACCOUNT', '14a-211', '14a-211')
@@ -103,12 +110,16 @@ def run_foo_methods():
     print(c.func2('ACCOUNT', '14a-178', '14a-179'), '\n')
     print(b.func('ACCOUNT','14a-211', '14a-211'), '\n')
     print(b.func('ACCOUNT','14a-210', '14a-210'), '\n')
-    logger.timerflag.set()
+    print('--------------')
+    del b
+    # instr_dec.check_attr('Foo', 'x', 'read')
+    
     # print(b.func('ACCOUNT','14a-212', '14a-212'), '\n')
     # print(b.name)
     # print(b.func('ACCOUNT','14a-213', '14a-213'), '\n')
     # print(b.func('ACCOUNT','14a-214', '14a-214'), '\n')
     print('--------------')
+    logger.timerflag.set()
 
 if __name__ == "__main__":
     main()    

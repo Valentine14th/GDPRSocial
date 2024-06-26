@@ -12,11 +12,13 @@ class WhyEnfRW(EnforcerRW):
         super().__init__(enforcer)
     def read(self, stm):
         print(stm)
-    def write(self, stm, tsp = None):
+    def write(self, stm, tsp = None, flag_q=False):
         if tsp==None:
             tsp = str(int(time.time()*1000))
         if stm=='':
             return b'@' + tsp.encode()
+        if flag_q:
+            return b'@' + str(tsp).encode() + b' ' + stm.encode() + b'?'
         return b'@' + str(tsp).encode() + b' ' + stm.encode()
 class TimedEvent:
     def __init__(self, timestamp, event_tuple):

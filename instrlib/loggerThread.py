@@ -11,6 +11,9 @@ import threading
 import sys
 
 #mapping used to generate events
+'''mapping should be able to differantiate between read/write accesses for properties and attributes(include it to the tuple)
+also for class deletion and creation
+'''
 def generateMapping(num):
     if num==1:
         mapping = InstrMapping(
@@ -43,12 +46,15 @@ def generateMapping(num):
                 ('Foo.SubclassFoo', 'func2'): multipleEvents('collect', lambda *lists: [(lists[1],sublist,sublist) for sublist in lists[2:]]),
                 ('Foo', 'func'): Args('use', '14a-211', '14a-211'),
                 ('Foo', 'triv'): Simple('tick', lambda *lists, **dic: lists[0].x, lambda *lists, **dic:lists[1]),
-                ('Foo', 'name'): Generic('delete', lambda *lists: ('ACCOUNT', '14a-211', '14a-211')),
-                ('Foo', 'x'): Generic('delete', lambda *lists: ('ACCOUNT', '14a-201', '14a-201')),
+                ('Foo', 'name', 'read'): Generic('delete', lambda *lists: ('ACCOUNT', '14a-211', '14a-211')),
+                ('Foo', 'name', 'write'): Generic('delete', lambda *lists: ('ACCOUNT', '14a-155', '14a-155')),
 
+                ('Foo', 'x', 'read'): Generic('delete', lambda *lists: ('ACCOUNT', '14a-200', '14a-200')),
+                ('Foo', 'x', 'write'): Generic('delete', lambda *lists: ('ACCOUNT', '14a-201', '14a-201')),
+                ('Foo', '__del__'):Generic('delete', lambda *lists: ('ACCOUNT', '14a-255', '14a-255')), #notice that __del__ has to be explicitly created as otherwise its not in the dir of the instance
+                ('Foo', '__init__'):  Generic('delete', lambda *lists: ('ACCOUNT', '14a-212', '14a-212')),
             }
         )
-
     return mapping 
 mapping = generateMapping(3)
 map_attrs = InstrMapping({
@@ -74,6 +80,12 @@ def generateSchema(schema, num):
 schema = Schema()
 generateSchema(schema, 3)
 
+obs = {
+    ('Foo.SubclassFoo', 'func2'): multipleEvents('collect', lambda *lists: [(lists[1],sublist,sublist) for sublist in lists[2:]]),
+    ('Foo', 'func'): Args('use', '14a-211', '14a-211'),
+    ('Foo', 'triv'): Simple('tick', lambda *lists, **dic: lists[0].x, lambda *lists, **dic:lists[1]),
+    ('Foo', 'name'): Generic('delete', lambda *lists: ('ACCOUNT', '14a-211', '14a-211')),
+}
 
 class Logger:
     def __init__(self, mapping, schema):#, proc, queue):
@@ -81,6 +93,7 @@ class Logger:
         #number of args is correct
         self.mapping = mapping 
         self.schema = schema
+        self.obs = obs
         for name, event in self.mapping.mapping.items():            
             if event.name not in schema.mapping:
                 print(f"Event {event} is not defined in the schema.")
@@ -97,7 +110,7 @@ class Logger:
         self.cause_enc = {}
         self.write_prio = queue.PriorityQueue()
         self.read_queue = queue.Queue()
-        self.time_limit = 7
+        self.time_limit = 12
         self.current_time = 0
         self.current_time_lock = threading.Lock()  # Lock for accessing current_time
         self.finished = threading.Event()
@@ -126,7 +139,7 @@ class Logger:
         self.foo_thread.join()
         # self.foo_thread2.join()
                 
-    def log(self, events, qualname, event):
+    def log(self, events, qualname, event, flag_q):
         if not self.checkType(events):
            return 
         allEvents = ' '.join(map(str, events))        
@@ -134,7 +147,7 @@ class Logger:
         supr_flag = False
         singleQueue = queue.Queue()
         with self.current_time_lock:
-            stm = self.enf.write((allEvents), self.current_time)
+            stm = self.enf.write((allEvents), self.current_time, flag_q)
             # print('stm: ', event)
             tsp = self.current_time
             item = TimedEvent(tsp+0.1,(tsp, singleQueue, stm))
@@ -156,7 +169,7 @@ class Logger:
         return cause_flag, supr_flag, self.cause_events, self.supr_events
                     
                 
-    def logattr(x, self, events, attr, target, event):
+    def logattr(x, self, events, attr, target, event, flag_q):
         stm = ''
         tsp = self.current_time
         cause_flag = False
@@ -169,8 +182,8 @@ class Logger:
             supr_flag = False
             singleQueue = queue.Queue()
             with self.current_time_lock:
-                stm = self.enf.write((allEvents), self.current_time)
-            # print('stm: ', event)
+                stm = self.enf.write((allEvents), self.current_time, flag_q = flag_q)
+                print('stm: ', stm)
                 tsp = self.current_time
                 item = TimedEvent(tsp+0.1,(tsp, singleQueue, stm))
                 # print('put attr into whyenf: ', stm)
@@ -247,14 +260,14 @@ class Logger:
                     else:
                         self.supr_enc[name] = self.supr_enc[name], (arg)
                     self.cause_events.append(name)
-                    print('causables: \n' , name)
+                    # print('causables: \n' , name)
                 if name in supr_event_map:
                     if name not in self.cause_enc:
                         self.cause_enc[name] = (arg)
                     else:
                         self.cause_enc[name] = self.cause_enc[name], (arg)
                     self.supr_events.append(name)
-                    print('suppressables:\n ' , name)
+                    # print('suppressables:\n ' , name)
             return idx, names
     
     def checkType(self, events):

@@ -31,6 +31,8 @@ def monitoring(proc, finished, order, timer_flag):
             msg = getstm(proc, msg)
             order_msg = ''
             innerqueue = queue.Queue()
+            # if not order.empty():
+            #     print(f"msg: {msg} first el in queue order {order.get()}")
             if not order.empty() and ('Cause' not in msg):
                 event = order.get()
                 (id, innerqueue, order_msg) = event.event_tuple
@@ -77,7 +79,7 @@ def timing(logger, order, duration, timer_flag):
             stm = logger.enf.write('tick()', tsp)
             # print('put into whyenf: ', stm)
         order.put(TimedEvent(tsp, (tsp, queue.Queue(), stm)))
-        time.sleep(1)
+        time.sleep(0.1)
         logger.current_time+=1
 
     # timer_flag.set()
