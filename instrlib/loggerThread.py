@@ -36,19 +36,12 @@ def generateMapping(num):
     elif num == 3:
          mapping = InstrMapping(
             {
-                # for collect you can collect multiple events
-                # if wanting to change formular: use unicode and change formula 
-                # '''
-                # for alle use impliziert information
-                # mehrere collects verwenden-> im nachsten zeitpunkt mussten mnehrere informs dann entstehen
-                # '''
-                #this creates multiple events 
                 ('Foo.SubclassFoo', 'func2'): multipleEvents('collect', lambda *lists: [(lists[1],sublist,sublist) for sublist in lists[2:]]),
                 ('Foo', 'func'): Args('use', '14a-211', '14a-211'),
-                ('Foo', 'triv'): Simple('tick', lambda *lists, **dic: lists[0].x, lambda *lists, **dic:lists[1]),
+                # ('Foo', 'triv'): Simple('tick', lambda *lists, **dic: lists[0].x, lambda *lists, **dic:lists[1]),
+                ('Foo', 'triv'): Generic('use', lambda *lists: ('ACCOUNT', '14a-12', '14a-12')),
                 ('Foo', 'name', 'read'): Generic('delete', lambda *lists: ('ACCOUNT', '14a-211', '14a-211')),
                 ('Foo', 'name', 'write'): Generic('delete', lambda *lists: ('ACCOUNT', '14a-155', '14a-155')),
-
                 ('Foo', 'x', 'read'): Generic('delete', lambda *lists: ('ACCOUNT', '14a-200', '14a-200')),
                 ('Foo', 'x', 'write'): Generic('delete', lambda *lists: ('ACCOUNT', '14a-201', '14a-201')),
                 ('Foo', '__del__'):Generic('delete', lambda *lists: ('ACCOUNT', '14a-255', '14a-255')), #notice that __del__ has to be explicitly created as otherwise its not in the dir of the instance
@@ -277,7 +270,7 @@ class Logger:
                 print(f'event {event} in not defined in the schema')
                 return False
             num_actual_args = event.get_num_args() + event.get_num_kwargs()
-            schema_types = schema.get_types(event.name)
+            schema_types = self.schema.get_types(event.name)
             num_expected_args = len(schema_types[idx])
             if num_expected_args != num_actual_args:
                 print(f"Event {event.name} has a different number of args than in the schema.")

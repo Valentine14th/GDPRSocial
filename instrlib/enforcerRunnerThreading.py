@@ -79,7 +79,7 @@ def timing(logger, order, duration, timer_flag):
             stm = logger.enf.write('tick()', tsp)
             # print('put into whyenf: ', stm)
         order.put(TimedEvent(tsp, (tsp, queue.Queue(), stm)))
-        time.sleep(0.1)
+        time.sleep(1)
         logger.current_time+=1
 
     # timer_flag.set()

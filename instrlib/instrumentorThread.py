@@ -13,18 +13,19 @@ allow instrumentor to instrument upon creation of class and deletion of class
 pool = concurrent.futures.ThreadPoolExecutor()
 
 class Instrument:
-    def __init__(self, mapping, logger, supr_events, cause_events, loop):
+    def __init__(self, mapping, logger, supr_events, cause_events):
         self.mp = logger.mapping
         self.logger = logger
         self.supr_events = logger.supr_events
         self.cause_events =logger.cause_events
-        self.loop = loop
         self.lock = threading.Lock()  # Lock for thread safety
-
 
     def __call__(self, target):
         qualname = target.__qualname__
-    
+        """
+        x: to be decorated action, 
+        f: function applied for event args
+        """
         def instr(x):
             if callable(x):
                 f = self.mp[(qualname,x.__name__)]
@@ -44,7 +45,7 @@ class Instrument:
             setattr(target, expr, instrumented_x)                
         for attr_name, attr_value in target.__dict__.items():
             if isinstance(attr_value, type):
-                decorated_cls = Instrument(self.mp, self.logger, self.supr_events, self.cause_events, self.loop)(attr_value)
+                decorated_cls = Instrument(self.mp, self.logger, self.supr_events, self.cause_events)(attr_value)
                 setattr(target, attr_name, decorated_cls)
 
         self.overwrite_getattribute(self, target)
@@ -67,7 +68,7 @@ class Instrument:
                         extracted_args = ','.join(handler) if isinstance(handler, tuple) else handler
                         print(supr_event_map.get(handler)(self.logger.cause_enc.get(extracted_args)))
                     return
-            cause_flag, supr_flag, cause_events, supr_events = self.checkRoundTripTime(x, f, qualname, 1, False, *args, **kwargs)
+            cause_flag, supr_flag, cause_events, supr_events = self.checkRoundTripTime(x, f, qualname, 1,  target.__qualname__, False,*args, **kwargs)
             print('event: ', f(*args, **kwargs))
             # all_args = {event.args for event in f(*args, **kwargs)}
             if supr_flag:
@@ -93,7 +94,7 @@ class Instrument:
         def getter_wrapper(*args, **kwargs):
             f = self.mp[target.__qualname__, qualname, 'read']
             print('event getter:', f(*args, **kwargs))
-            cause_flag, supr_flag, cause_events, supr_events = self.checkRoundTripTime(x, f, qualname, 1, *args, **kwargs)
+            cause_flag, supr_flag, cause_events, supr_events = self.checkRoundTripTime(x, f, qualname, 1,target.__qualname__, False, *args, **kwargs)
             # event = threading.Event()
             # cause_flag, supr_flag, cause_events, supr_events = (self.logger.log(f(*args, **kwargs), qualname))
             # event.wait() 
@@ -106,7 +107,7 @@ class Instrument:
 
             print('event setter:', f(*args, **kwargs))
             def async_wrapper():
-                cause_flag, supr_flag, cause_events, supr_events = self.checkRoundTripTime(x, f, qualname, 1, *args, **kwargs)
+                cause_flag, supr_flag, cause_events, supr_events = self.checkRoundTripTime(x, f, qualname, 1, target.__qualname__, False, *args, **kwargs)
                 res = self.check_supr_or_cause(cause_flag, supr_flag, cause_events, supr_events, x.fset(*args, **kwargs))
                 print('result prop set', res)
                 return res
@@ -117,12 +118,15 @@ class Instrument:
         def delete_wrapper(*args, **kwargs):
             f = self.mp[target.__qualname__, qualname, 'delete']
             print('event deleter:', f(*args, **kwargs))
-            cause_flag, supr_flag, cause_events, supr_events = self.checkRoundTripTime(x, f, qualname, 1, *args, **kwargs)
+            cause_flag, supr_flag, cause_events, supr_events = self.checkRoundTripTime(x, f, qualname, 1, target.__qualname__, False,*args, **kwargs)
             res = self.check_supr_or_cause(cause_flag, supr_flag, cause_events, supr_events, x.fdel(*args, **kwargs))
             # tsk.add_done_callback(finish)
             return x.fdel(*args, **kwargs)
         return property(fget=getter_wrapper, fset=setter_wrapper, fdel=delete_wrapper)
 
+    """
+    self:instance 
+    """
     def overwrite_getattribute(self, instr, cls):
         original_getattribute = cls.__getattribute__
         def custom_getattribute(self, name):
@@ -132,11 +136,8 @@ class Instrument:
                 qualname = cls.__qualname__
                 if (qualname, name, 'read') in instr.logger.mapping:
                     print(f"Custom __getattribute__ called for attribute '{name}'")
-                    f = instr.logger.mapping[(qualname,name, 'read')]
-                    cause_flag, supr_flag, cause_events, supr_events = instr.checkRoundTripTimeAttr(instr, f, name, 1)
-                    # event = threading.Event()
-                    # cause_flag, supr_flag, cause_events, supr_events = instr.logger.logattr(instr.logger, f(name), name, self, event)
-                    # event.wait()
+                    f = instr.logger.mapping[(qualname, name, 'read')]
+                    cause_flag, supr_flag, cause_events, supr_events = instr.checkRoundTripTimeAttr(instr, f, qualname, name, 1)
                     res = instr.check_supr_or_cause(cause_flag, supr_flag, cause_events, supr_events, original_getattribute(self, name))
                     print('resulting', res)
                     return res
@@ -156,7 +157,7 @@ class Instrument:
                 if (qualname, name, 'write') in instr.logger.mapping:
                     print(f"Custom __getattribute__ called for attribute '{name}'")
                     f = instr.logger.mapping[(qualname,name, 'write')]
-                    cause_flag, supr_flag, cause_events, supr_events = instr.checkRoundTripTimeAttr(instr, f, name, 1)
+                    cause_flag, supr_flag, cause_events, supr_events = instr.checkRoundTripTimeAttr(instr, f, qualname, name, 1)
                     res = instr.check_supr_or_cause(cause_flag, supr_flag, cause_events, supr_events, original_getattribute(self, name))
                     print('resulting', res)
                     return res
@@ -180,10 +181,10 @@ class Instrument:
             return
         return orig
     
-    def checkRoundTripTime(self, x, f, qualname, eps, flag_q = False, *args, **kwargs):
+    def checkRoundTripTime(self, x, f, qualname, eps, cls_name, flag_q = False, *args, **kwargs):
         start = time.time()
         event = threading.Event()
-        cause_flag, supr_flag, cause_events, supr_events = self.logger.log(f(*args, **kwargs), qualname, event, flag_q)
+        cause_flag, supr_flag, cause_events, supr_events = self.logger.log(f(cls_name, *args, **kwargs), qualname, event, flag_q)
         event.wait()
         end = time.time()
         print(f"time passed {end-start}" )
@@ -191,10 +192,12 @@ class Instrument:
             print(f"consider increasing the time unit, thr roundtrip time is more than {eps} currently")
         return cause_flag, supr_flag, cause_events, supr_events
     
-    def checkRoundTripTimeAttr(self, instr, f, name, eps, flag_q = False):
+    def checkRoundTripTimeAttr(self, instr, f, cls_name, name, eps, flag_q = False):
         start = time.time()
         event = threading.Event()
-        cause_flag, supr_flag, cause_events, supr_events = instr.logger.logattr(instr.logger, f(name), name, self, event, flag_q)
+        # before: 
+        # cause_flag, supr_flag, cause_events, supr_events = instr.logger.logattr(instr.logger, f(name), name, self, event, flag_q)
+        cause_flag, supr_flag, cause_events, supr_events = instr.logger.logattr(instr.logger, f(self, cls_name, name), name, self, event, flag_q)
         event.wait()
         end = time.time()
         print(f"time passed {end-start}" )
@@ -204,7 +207,6 @@ class Instrument:
     
 # TODO: 
 #     append ? in statement for function check with signature class, attribute , read/write 
-#     check function should 
 
     def check_attr(self, cls_name, attr_name, action):
         if action == 'read' or action == 'write':
