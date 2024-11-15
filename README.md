@@ -7,13 +7,9 @@ This repository contains the instrumentation library used to evaluate the enforc
 4. instrument the models and urlpatterns by specifying which actions you want to intercept 
 5. specify the enforcer, formula and signature when running ```manage.py```
 
-example run:
-```
-manage.py runserver --noreload -exe=whyenf2/bin/whyenf.exe -sig=examples/example_sig.sig -formula=examples/consent.mfotl
-```
 
 ### evaluation of case study
-To run the MiniTwitter application case study, see ```MiniTwitter_case_study```
+To run the MiniTwitter application case study example, see ```MiniTwitter_case_study```
 
 
 
