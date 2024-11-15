@@ -9,10 +9,16 @@ This repository contains the instrumentation library used to evaluate the enforc
 
 example run:
 ```
-manage.py runserver --noreload -exe=whyenf2/bin/whyenf.exe -sig=examples/example_sig.sig -formula=examples/consent.mfotl
+manage.py runserver --noreload -exe=whyenf/bin/whyenf.exe -sig=examples/example_sig.sig -formula=examples/consent.mfotl
 ```
 ### Data 
-The data for the data of the paper can be found in the folders [logs](https://gitlab.inf.ethz.ch/skrstic/proactive-enforcement-library/-/tree/main/miniTwitter_case_study/logs?ref_type=heads) and [plots]()
+The data for the data of the paper can be found in the folders [logs](https://gitlab.inf.ethz.ch/skrstic/proactive-enforcement-library/-/tree/main/miniTwitter_case_study/logs?ref_type=heads) and [plots](https://gitlab.inf.ethz.ch/skrstic/proactive-enforcement-library/-/tree/main/miniTwitter_case_study/plots?ref_type=heads)
+
+### Benchmark 
+An example to run the [benchmark](https://gitlab.inf.ethz.ch/skrstic/proactive-enforcement-library/-/tree/main/miniTwitter_case_study/benchmark/privacy_testsuite?ref_type=heads)
+```
+/benchmark/privacy_testsuite/privacy_test.py "baseline_mytwitt-django", "-f", "output",  "-sig", "examples/example_sig.sig", "-formula", "examples/deletion.mfotl", "-exe", "whyenf/bin/whyenf.exe"
+```
 
 
 
