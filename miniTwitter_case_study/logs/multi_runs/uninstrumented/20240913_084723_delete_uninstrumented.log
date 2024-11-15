@@ -1,0 +1,33 @@
+Performing system checks...
+
+System check identified no issues (0 silenced).
+September 12, 2024 - 19:47:24
+Django version 5.0.7, using settings 'Twitter.settings'
+Starting development server at http://0.0.0.0:5000/
+Quit the server with CONTROL-C.
+
+[12/Sep/2024 19:47:28] "GET /accounts/login/ HTTP/1.1" 200 5890
+[12/Sep/2024 19:47:29] "POST /accounts/login/ HTTP/1.1" 302 0
+[12/Sep/2024 19:47:29] "GET /accounts/profile/ HTTP/1.1" 200 5230
+[12/Sep/2024 19:47:29] "GET /accounts/login/ HTTP/1.1" 200 5890
+[12/Sep/2024 19:47:29] "POST /accounts/login/ HTTP/1.1" 302 0
+[12/Sep/2024 19:47:29] "GET /accounts/profile/ HTTP/1.1" 200 5230
+[12/Sep/2024 19:47:29] "GET /accounts/login/ HTTP/1.1" 200 5890
+[12/Sep/2024 19:47:30] "POST /accounts/login/ HTTP/1.1" 302 0
+[12/Sep/2024 19:47:30] "GET /accounts/profile/ HTTP/1.1" 200 5230
+[12/Sep/2024 19:47:30] "GET /accounts/login/ HTTP/1.1" 200 5890
+[12/Sep/2024 19:47:31] "POST /accounts/login/ HTTP/1.1" 302 0
+[12/Sep/2024 19:47:31] "GET /accounts/profile/ HTTP/1.1" 200 5230
+[12/Sep/2024 19:47:31] "GET /accounts/login/ HTTP/1.1" 200 5890
+[12/Sep/2024 19:47:31] "POST /accounts/login/ HTTP/1.1" 302 0
+[12/Sep/2024 19:47:31] "GET /accounts/profile/ HTTP/1.1" 200 5230
+[12/Sep/2024 19:47:32] "GET /twit/delete/56/ HTTP/1.1" 302 0
+[12/Sep/2024 19:47:32] "GET /accounts/twit/ HTTP/1.1" 200 4993
+[12/Sep/2024 19:47:32] "GET /twit/delete/57/ HTTP/1.1" 302 0
+[12/Sep/2024 19:47:32] "GET /accounts/twit/ HTTP/1.1" 200 4993
+[12/Sep/2024 19:47:32] "GET /twit/delete/58/ HTTP/1.1" 302 0
+[12/Sep/2024 19:47:32] "GET /accounts/twit/ HTTP/1.1" 200 4993
+[12/Sep/2024 19:47:32] "GET /twit/delete/59/ HTTP/1.1" 302 0
+[12/Sep/2024 19:47:32] "GET /accounts/twit/ HTTP/1.1" 200 4993
+[12/Sep/2024 19:47:32] "GET /twit/delete/60/ HTTP/1.1" 302 0
+[12/Sep/2024 19:47:32] "GET /accounts/twit/ HTTP/1.1" 200 4993

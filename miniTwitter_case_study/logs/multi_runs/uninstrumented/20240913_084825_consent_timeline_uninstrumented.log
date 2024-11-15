@@ -1,0 +1,68 @@
+Performing system checks...
+
+System check identified no issues (0 silenced).
+September 12, 2024 - 19:48:26
+Django version 5.0.7, using settings 'Twitter.settings'
+Starting development server at http://0.0.0.0:5000/
+Quit the server with CONTROL-C.
+
+[12/Sep/2024 19:48:31] "GET /accounts/login/ HTTP/1.1" 200 5890
+[12/Sep/2024 19:48:31] "POST /accounts/login/ HTTP/1.1" 302 0
+[12/Sep/2024 19:48:31] "GET /accounts/profile/ HTTP/1.1" 200 5230
+[12/Sep/2024 19:48:31] "GET /accounts/login/ HTTP/1.1" 200 5890
+[12/Sep/2024 19:48:32] "POST /accounts/login/ HTTP/1.1" 302 0
+[12/Sep/2024 19:48:32] "GET /accounts/profile/ HTTP/1.1" 200 5230
+[12/Sep/2024 19:48:32] "GET /accounts/login/ HTTP/1.1" 200 5890
+[12/Sep/2024 19:48:32] "POST /accounts/login/ HTTP/1.1" 302 0
+[12/Sep/2024 19:48:33] "GET /accounts/profile/ HTTP/1.1" 200 5230
+[12/Sep/2024 19:48:33] "GET /accounts/login/ HTTP/1.1" 200 5890
+[12/Sep/2024 19:48:33] "POST /accounts/login/ HTTP/1.1" 302 0
+[12/Sep/2024 19:48:33] "GET /accounts/profile/ HTTP/1.1" 200 5230
+[12/Sep/2024 19:48:33] "GET /accounts/login/ HTTP/1.1" 200 5890
+[12/Sep/2024 19:48:34] "POST /accounts/login/ HTTP/1.1" 302 0
+[12/Sep/2024 19:48:34] "GET /accounts/profile/ HTTP/1.1" 200 5230
+[12/Sep/2024 19:48:34] "GET /accounts/login/ HTTP/1.1" 200 5890
+[12/Sep/2024 19:48:35] "POST /accounts/login/ HTTP/1.1" 302 0
+[12/Sep/2024 19:48:35] "GET /accounts/profile/ HTTP/1.1" 200 5230
+[12/Sep/2024 19:48:35] "GET /accounts/login/ HTTP/1.1" 200 5890
+[12/Sep/2024 19:48:35] "POST /accounts/login/ HTTP/1.1" 302 0
+[12/Sep/2024 19:48:35] "GET /accounts/profile/ HTTP/1.1" 200 5230
+[12/Sep/2024 19:48:35] "GET /accounts/login/ HTTP/1.1" 200 5890
+[12/Sep/2024 19:48:36] "POST /accounts/login/ HTTP/1.1" 302 0
+[12/Sep/2024 19:48:36] "GET /accounts/profile/ HTTP/1.1" 200 5230
+[12/Sep/2024 19:48:36] "GET /accounts/login/ HTTP/1.1" 200 5890
+[12/Sep/2024 19:48:36] "POST /accounts/login/ HTTP/1.1" 302 0
+[12/Sep/2024 19:48:36] "GET /accounts/profile/ HTTP/1.1" 200 5230
+[12/Sep/2024 19:48:36] "GET /accounts/login/ HTTP/1.1" 200 5890
+[12/Sep/2024 19:48:37] "POST /accounts/login/ HTTP/1.1" 302 0
+[12/Sep/2024 19:48:37] "GET /accounts/profile/ HTTP/1.1" 200 5230
+[12/Sep/2024 19:48:37] "POST /set-cookie-consent/ HTTP/1.1" 302 0
+[12/Sep/2024 19:48:37] "GET / HTTP/1.1" 200 6169
+[12/Sep/2024 19:48:37] "GET / HTTP/1.1" 200 6169
+[12/Sep/2024 19:48:37] "POST /set-cookie-consent/ HTTP/1.1" 302 0
+[12/Sep/2024 19:48:37] "GET / HTTP/1.1" 200 6169
+[12/Sep/2024 19:48:37] "GET / HTTP/1.1" 200 6169
+[12/Sep/2024 19:48:37] "POST /set-cookie-consent/ HTTP/1.1" 302 0
+[12/Sep/2024 19:48:37] "GET / HTTP/1.1" 200 6169
+[12/Sep/2024 19:48:37] "GET / HTTP/1.1" 200 6169
+[12/Sep/2024 19:48:38] "POST /set-cookie-consent/ HTTP/1.1" 302 0
+[12/Sep/2024 19:48:38] "GET / HTTP/1.1" 200 6169
+[12/Sep/2024 19:48:38] "GET / HTTP/1.1" 200 6169
+[12/Sep/2024 19:48:38] "POST /set-cookie-consent/ HTTP/1.1" 302 0
+[12/Sep/2024 19:48:38] "GET / HTTP/1.1" 200 6169
+[12/Sep/2024 19:48:38] "GET / HTTP/1.1" 200 6169
+[12/Sep/2024 19:48:38] "POST /set-cookie-consent/ HTTP/1.1" 302 0
+[12/Sep/2024 19:48:38] "GET / HTTP/1.1" 200 6169
+[12/Sep/2024 19:48:38] "GET / HTTP/1.1" 200 6169
+[12/Sep/2024 19:48:38] "POST /set-cookie-consent/ HTTP/1.1" 302 0
+[12/Sep/2024 19:48:38] "GET / HTTP/1.1" 200 6169
+[12/Sep/2024 19:48:38] "GET / HTTP/1.1" 200 6169
+[12/Sep/2024 19:48:38] "POST /set-cookie-consent/ HTTP/1.1" 302 0
+[12/Sep/2024 19:48:38] "GET / HTTP/1.1" 200 6169
+[12/Sep/2024 19:48:38] "GET / HTTP/1.1" 200 6169
+[12/Sep/2024 19:48:38] "POST /set-cookie-consent/ HTTP/1.1" 302 0
+[12/Sep/2024 19:48:38] "GET / HTTP/1.1" 200 6169
+[12/Sep/2024 19:48:38] "GET / HTTP/1.1" 200 6169
+[12/Sep/2024 19:48:38] "POST /set-cookie-consent/ HTTP/1.1" 302 0
+[12/Sep/2024 19:48:38] "GET / HTTP/1.1" 200 6169
+[12/Sep/2024 19:48:38] "GET / HTTP/1.1" 200 6169

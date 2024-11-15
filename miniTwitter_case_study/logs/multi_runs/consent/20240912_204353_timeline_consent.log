@@ -1,0 +1,461 @@
+{('create', 'execute', 'write'): [('create', 'execute'), ('write',)], ('create', 'execute'): [('create',), ('execute',)], ('create',): [], ('delete',): [], ('execute',): [], ('read',): [], ('write',): [], ('input',): [], ('output',): []}
+graph 1 {('create', 'execute', 'write'): [('create', 'execute'), ('write',)], ('create', 'execute'): [('create',), ('execute',)], ('create',): [], ('delete',): [], ('execute',): [], ('read',): [], ('write',): [], ('input',): [], ('output',): []}
+graph 2 {('create', 'execute', 'write'): [('create', 'execute'), ('write',)], ('create', 'execute'): [('create',), ('execute',)], ('create',): [], ('delete',): [], ('execute',): [], ('read',): [], ('write',): [], ('input',): [], ('output',): []}
+max_of_graph {('output',), ('create', 'execute', 'write'), ('read',), ('input',), ('delete',)}
+res {'delete', 'create'}
+written to whyenf b'@0 tick();', > LATENCY 1726145034063 0 <
+Output from OCaml program:
+started threads
+Instrumenting class Follow
+write_prio ID in Logger: <queue.PriorityQueue object at 0x7fb32f9c6890>
+instrumenting follow
+Instrumenting class Twit
+write_prio ID in Logger: <queue.PriorityQueue object at 0x7fb32f9c6890>
+x in func is : <function Twit.save at 0x7fb32c633be0>
+f in func is:  execute(<lambda>, <lambda>, <lambda>, <lambda>)  
+
+instrumenting twit
+Instrumenting class User
+write_prio ID in Logger: <queue.PriorityQueue object at 0x7fb32f9c6890>
+x in func is : <function AbstractBaseUser.save at 0x7fb32c87af80>
+f in func is:  execute(<lambda>, <lambda>, <lambda>, <lambda>)  
+
+instrumenting user
+Performing system checks...
+
+write_prio ID in Logger: <queue.PriorityQueue object at 0x7fb32f9c6890>
+System check identified no issues (0 silenced).
+September 12, 2024 - 07:43:54
+Django version 5.0.7, using settings 'Twitter.settings'
+Starting development server at http://0.0.0.0:5000/
+Quit the server with CONTROL-C.
+
+written to whyenf b'@1 tick();', > LATENCY 1726145035064 1 <
+The formula
+ □[0,∞) ∀caller. ∀val. output(index.html, twit_found, val, caller) → ⧫[0,∞) input(SetCookieConsentView, accept, true, caller)
+is enforceable and types to
+ □[0,∞) (∀caller. (∀val. ((output(index.html, twit_found, val, caller) : Sup) →:L ⧫[0,∞) input(SetCookieConsentView, accept, true, caller) : Cau) : Cau) : Cau) : Cau
+true
+[Enforcer] @0 nothing to do proactively.
+
+written to whyenf b'@2 tick();', > LATENCY 1726145036065 2 <
+[Enforcer] @1 nothing to do proactively.
+
+written to whyenf b'@3 tick();', > LATENCY 1726145037067 3 <
+[Enforcer] @2 nothing to do proactively.
+
+written to whyenf b'@4 tick();', > LATENCY 1726145038068 4 <
+[Enforcer] @3 nothing to do proactively.
+
+written to whyenf b'@4 output(registration/login.html, form, "div\n____label_for=id_usernameUsername:/label\n\n\n\ninput_type=text_name=username_autofocus_autocapitalize=none_autocomplete=username_maxlength=150_required_id=id_username\n____\n/div\n\n__div\n____label_for=id_passwordPassword:/label\n\n\n\ninput_type=password_name=password_autocomplete=current-password_required_id=id_password\n____\n______\n____\n/div", "ae12cdfa-7573-4299-a8d2-c59726ce2a91") output(registration/login.html, view, "django.contrib.auth.views.LoginView_object_at_0x7fb32e4ca5f0", "ae12cdfa-7573-4299-a8d2-c59726ce2a91") output(registration/login.html, next, "", "ae12cdfa-7573-4299-a8d2-c59726ce2a91") output(registration/login.html, site, "127.0.0.1:5000", "ae12cdfa-7573-4299-a8d2-c59726ce2a91") output(registration/login.html, site_name, "127.0.0.1:5000", "ae12cdfa-7573-4299-a8d2-c59726ce2a91");', > LATENCY 1726145038910 4.1 <
+[Enforcer] @4 OK.
+time passed 0.000583648681640625 for func LoginView, current time 1726145038.9109964time taken for enforcer in ms: 0, current time 1726145038.9110765 , (message of enforcer: > LATENCY 1726145038910 4.1 5 16 0 0 0 1726145038910 <
+)
+
+[12/Sep/2024 07:43:58] "GET /accounts/login/ HTTP/1.1" 200 5890
+written to whyenf b'@5 tick();', > LATENCY 1726145039070 5 <
+[Enforcer] @4 nothing to do proactively.
+
+event:  [execute("User", "save", "user0", "AnonymousUser")]
+written to whyenf b'@5 execute("User", "save", "user0", "AnonymousUser");', > LATENCY 1726145039402 5.1 <
+[Enforcer] @5 OK.
+time taken for enforcer in ms: 0, current time 1726145039.4030259 , (message of enforcer: > LATENCY 1726145039402 5.1 1 4 0 0 0 1726145039402 <
+)
+time passed 0.0004730224609375 for func save, current time 1726145039.4031036
+inside of save methods
+event:  [execute("User", "save", "user0", "user0")]
+written to whyenf b'@5 execute("User", "save", "user0", "user0");', > LATENCY 1726145039443 5.1 <
+[Enforcer] @5 OK.
+time taken for enforcer in ms: 0, current time 1726145039.444028 , (message of enforcer: > LATENCY 1726145039443 5.1 1 2 0 0 0 1726145039443 <
+)
+time passed 0.0006380081176757812 for func save, current time 1726145039.444095
+inside of save methods
+written to whyenf b'@5 read("User", "last_login", "1", "user0");', > LATENCY 1726145039444 5.1 <
+[Enforcer] @5 OK.
+time taken for enforcer in ms: 0, current time 1726145039.4446442 , (message of enforcer: > LATENCY 1726145039444 5.1 1 2 0 0 0 1726145039444 <
+)
+attribute read processed by whyenf
+time passed 0.0005424022674560547for attr last_login with start 1726145039.4442403, current time 1726145039.4447875
+written to whyenf b'@5 write(User, last_login, "user0", user0, "2024-09-12 12:43:59.443298+00:00");', > LATENCY 1726145039444 5.1 <
+[Enforcer] @5 OK.
+time taken for enforcer in ms: 1, current time 1726145039.445242 , (message of enforcer: > LATENCY 1726145039444 5.1 1 2 0 0 0 1726145039445 <
+)
+attribute write processed by whyenf
+time passed 0.0005557537078857422for attr last_login with start 1726145039.444829, current time 1726145039.4453917
+written to whyenf b'@5 read("User", "last_login", "1", "user0");', > LATENCY 1726145039445 5.1 <
+[Enforcer] @5 OK.
+attribute read processed by whyenftime taken for enforcer in ms: 0, current time 1726145039.4463086 , (message of enforcer: > LATENCY 1726145039445 5.1 1 2 0 0 0 1726145039445 <
+)
+
+time passed 0.0007107257843017578for attr last_login with start 1726145039.4456668, current time 1726145039.4463837
+written to whyenf b'@5 input(LoginView, username, "user0", "1") input(LoginView, password, "password", "1") input(LoginView, csrfmiddlewaretoken, "GTKaFRNL4iSpMveCnonJJMkVQJ82Q2k4", "1");', > LATENCY 1726145039456 5.1 <
+[Enforcer] @5 OK.
+time taken for enforcer in ms: 1, current time 1726145039.458082 , (message of enforcer: > LATENCY 1726145039456 5.1 3 4 0 0 0 1726145039457 <
+)
+time passed 0.0014591217041015625 for func LoginView, current time 1726145039.4581475
+written to whyenf b'@5 output(LoginView, response, "username=user0&password=password&csrfmiddlewaretoken=GTKaFRNL4iSpMveCnonJJMkVQJ82Q2k4", "1");', > LATENCY 1726145039458 5.1 <
+[Enforcer] @5 OK.
+time passed 0.00043010711669921875 for func LoginView, current time 1726145039.4587157time taken for enforcer in ms: 0, current time 1726145039.4587774 , (message of enforcer: > LATENCY 1726145039458 5.1 1 2 0 0 0 1726145039458 <
+)
+
+[12/Sep/2024 07:43:59] "POST /accounts/login/ HTTP/1.1" 302 0
+written to whyenf b'@5 output(account_profile.html, user, "user0", "1");', > LATENCY 1726145039522 5.1 <
+[Enforcer] @5 OK.
+time passed 0.0004677772521972656 for func AccountProfileView, current time 1726145039.5230134
+time taken for enforcer in ms: 0, current time 1726145039.523076 , (message of enforcer: > LATENCY 1726145039522 5.1 1 2 0 0 0 1726145039522 <
+)
+written to whyenf b'@5 read("User", "first_name", "1", "user0");', > LATENCY 1726145039524 5.1 <
+[Enforcer] @5 OK.
+attribute read processed by whyenf
+time taken for enforcer in ms: 0, current time 1726145039.5248446 , (message of enforcer: > LATENCY 1726145039524 5.1 1 2 0 0 0 1726145039524 <
+)
+time passed 0.0005400180816650391for attr first_name with start 1726145039.524354, current time 1726145039.5248988
+written to whyenf b'@5 read("User", "last_name", "1", "user0");', > LATENCY 1726145039525 5.1 <
+[Enforcer] @5 OK.
+attribute read processed by whyenf
+time passed 0.00045680999755859375for attr last_name with start 1726145039.5250416, current time 1726145039.5255053
+time taken for enforcer in ms: 0, current time 1726145039.5255578 , (message of enforcer: > LATENCY 1726145039525 5.1 1 2 0 0 0 1726145039525 <
+)
+[12/Sep/2024 07:43:59] "GET /accounts/profile/ HTTP/1.1" 200 5230
+written to whyenf b'@5 output(registration/login.html, form, "div\n____label_for=id_usernameUsername:/label\n\n\n\ninput_type=text_name=username_autofocus_autocapitalize=none_autocomplete=username_maxlength=150_required_id=id_username\n____\n/div\n\n__div\n____label_for=id_passwordPassword:/label\n\n\n\ninput_type=password_name=password_autocomplete=current-password_required_id=id_password\n____\n______\n____\n/div", "73427444-72ab-4c95-a557-398d15211759") output(registration/login.html, view, "django.contrib.auth.views.LoginView_object_at_0x7fb31f2015a0", "73427444-72ab-4c95-a557-398d15211759") output(registration/login.html, next, "", "73427444-72ab-4c95-a557-398d15211759") output(registration/login.html, site, "127.0.0.1:5000", "73427444-72ab-4c95-a557-398d15211759") output(registration/login.html, site_name, "127.0.0.1:5000", "73427444-72ab-4c95-a557-398d15211759");', > LATENCY 1726145039601 5.1 <
+[Enforcer] @5 OK.
+time passed 0.00048613548278808594 for func LoginView, current time 1726145039.6015582
+time taken for enforcer in ms: 0, current time 1726145039.6016605 , (message of enforcer: > LATENCY 1726145039601 5.1 5 6 0 0 0 1726145039601 <
+)
+[12/Sep/2024 07:43:59] "GET /accounts/login/ HTTP/1.1" 200 5890
+written to whyenf b'@6 tick();', > LATENCY 1726145040071 6 <
+[Enforcer] @5 nothing to do proactively.
+
+event:  [execute("User", "save", "user1", "AnonymousUser")]
+written to whyenf b'@6 execute("User", "save", "user1", "AnonymousUser");', > LATENCY 1726145040268 6.1 <
+[Enforcer] @6 OK.
+time taken for enforcer in ms: 0, current time 1726145040.2685757 , (message of enforcer: > LATENCY 1726145040268 6.1 1 4 0 0 0 1726145040268 <
+)
+time passed 0.00047278404235839844 for func save, current time 1726145040.2686434
+inside of save methods
+event:  [execute("User", "save", "user1", "user1")]
+written to whyenf b'@6 execute("User", "save", "user1", "user1");', > LATENCY 1726145040294 6.1 <
+[Enforcer] @6 OK.
+time passed 0.0015859603881835938 for func save, current time 1726145040.2960382time taken for enforcer in ms: 1, current time 1726145040.2961478 , (message of enforcer: > LATENCY 1726145040294 6.1 1 2 0 0 0 1726145040295 <
+)
+
+inside of save methods
+written to whyenf b'@6 read("User", "last_login", "2", "user1");', > LATENCY 1726145040296 6.1 <
+[Enforcer] @6 OK.
+attribute read processed by whyenf
+time passed 0.00047087669372558594for attr last_login with start 1726145040.2963705, current time 1726145040.2968507time taken for enforcer in ms: 0, current time 1726145040.2968898 , (message of enforcer: > LATENCY 1726145040296 6.1 1 2 0 0 0 1726145040296 <
+)
+
+written to whyenf b'@6 write(User, last_login, "user1", user1, "2024-09-12 12:44:00.294343+00:00");', > LATENCY 1726145040297 6.1 <
+[Enforcer] @6 OK.
+attribute write processed by whyenf
+time taken for enforcer in ms: 0, current time 1726145040.2974968 , (message of enforcer: > LATENCY 1726145040297 6.1 1 2 0 0 0 1726145040297 <
+)
+time passed 0.0005738735198974609for attr last_login with start 1726145040.297034, current time 1726145040.2976148
+written to whyenf b'@6 read("User", "last_login", "2", "user1");', > LATENCY 1726145040298 6.1 <
+[Enforcer] @6 OK.
+time taken for enforcer in ms: 0, current time 1726145040.2983572 , (message of enforcer: > LATENCY 1726145040298 6.1 1 2 0 0 0 1726145040298 <
+)attribute read processed by whyenf
+
+time passed 0.0006656646728515625for attr last_login with start 1726145040.2978873, current time 1726145040.2985592
+written to whyenf b'@6 input(LoginView, username, "user1", "2") input(LoginView, password, "password", "2") input(LoginView, csrfmiddlewaretoken, "k9cbouEyv3B7mqMogOhVtHkY8Ho0bF5Y", "2");', > LATENCY 1726145040305 6.1 <
+[Enforcer] @6 OK.
+time taken for enforcer in ms: 1, current time 1726145040.3062334 , (message of enforcer: > LATENCY 1726145040305 6.1 3 4 0 0 0 1726145040306 <
+)
+time passed 0.0005481243133544922 for func LoginView, current time 1726145040.3063502
+written to whyenf b'@6 output(LoginView, response, "username=user1&password=password&csrfmiddlewaretoken=k9cbouEyv3B7mqMogOhVtHkY8Ho0bF5Y", "2");', > LATENCY 1726145040306 6.1 <
+[Enforcer] @6 OK.
+time taken for enforcer in ms: 0, current time 1726145040.3068345 , (message of enforcer: > LATENCY 1726145040306 6.1 1 2 0 0 0 1726145040306 <
+)
+time passed 0.00047588348388671875 for func LoginView, current time 1726145040.3069057
+[12/Sep/2024 07:44:00] "POST /accounts/login/ HTTP/1.1" 302 0
+written to whyenf b'@6 output(account_profile.html, user, "user1", "2");', > LATENCY 1726145040364 6.1 <
+[Enforcer] @6 OK.
+time taken for enforcer in ms: 1, current time 1726145040.3654397 , (message of enforcer: > LATENCY 1726145040364 6.1 1 2 0 0 0 1726145040365 <
+)
+time passed 0.0016164779663085938 for func AccountProfileView, current time 1726145040.3655148
+written to whyenf b'@6 read("User", "first_name", "2", "user1");', > LATENCY 1726145040366 6.1 <
+[Enforcer] @6 OK.
+attribute read processed by whyenf
+time passed 0.00045228004455566406for attr first_name with start 1726145040.3662806, current time 1726145040.3667397
+written to whyenf b'@6 read("User", "last_name", "2", "user1");', > LATENCY 1726145040366 6.1 <
+time taken for enforcer in ms: 0, current time 1726145040.3671403 , (message of enforcer: > LATENCY 1726145040366 6.1 1 2 0 0 0 1726145040366 <
+)
+[Enforcer] @6 OK.
+time taken for enforcer in ms: 1, current time 1726145040.3672674 , (message of enforcer: > LATENCY 1726145040366 6.1 1 2 0 0 0 1726145040367 <
+)
+attribute read processed by whyenf
+time passed 0.0005385875701904297for attr last_name with start 1726145040.3668442, current time 1726145040.367388
+[12/Sep/2024 07:44:00] "GET /accounts/profile/ HTTP/1.1" 200 5230
+written to whyenf b'@6 output(registration/login.html, form, "div\n____label_for=id_usernameUsername:/label\n\n\n\ninput_type=text_name=username_autofocus_autocapitalize=none_autocomplete=username_maxlength=150_required_id=id_username\n____\n/div\n\n__div\n____label_for=id_passwordPassword:/label\n\n\n\ninput_type=password_name=password_autocomplete=current-password_required_id=id_password\n____\n______\n____\n/div", "742cb65d-4b41-4e51-8a39-9618a44c3b4e") output(registration/login.html, view, "django.contrib.auth.views.LoginView_object_at_0x7fb31f201b40", "742cb65d-4b41-4e51-8a39-9618a44c3b4e") output(registration/login.html, next, "", "742cb65d-4b41-4e51-8a39-9618a44c3b4e") output(registration/login.html, site, "127.0.0.1:5000", "742cb65d-4b41-4e51-8a39-9618a44c3b4e") output(registration/login.html, site_name, "127.0.0.1:5000", "742cb65d-4b41-4e51-8a39-9618a44c3b4e");', > LATENCY 1726145040432 6.1 <
+[Enforcer] @6 OK.
+time taken for enforcer in ms: 0, current time 1726145040.4327629 , (message of enforcer: > LATENCY 1726145040432 6.1 5 6 0 0 0 1726145040432 <
+)
+time passed 0.0009222030639648438 for func LoginView, current time 1726145040.4328334
+[12/Sep/2024 07:44:00] "GET /accounts/login/ HTTP/1.1" 200 5890
+event:  [execute("User", "save", "user2", "AnonymousUser")]
+written to whyenf b'@6 execute("User", "save", "user2", "AnonymousUser");', > LATENCY 1726145040994 6.1 <
+[Enforcer] @6 OK.
+time passed 0.0004086494445800781 for func save, current time 1726145040.9944377
+inside of save methods
+time taken for enforcer in ms: 0, current time 1726145040.9950294 , (message of enforcer: > LATENCY 1726145040994 6.1 1 2 0 0 0 1726145040994 <
+)
+event:  [execute("User", "save", "user2", "user2")]
+written to whyenf b'@6 execute("User", "save", "user2", "user2");', > LATENCY 1726145041033 6.1 <
+[Enforcer] @6 OK.
+time taken for enforcer in ms: 0, current time 1726145041.0339484 , (message of enforcer: > LATENCY 1726145041033 6.1 1 2 0 0 0 1726145041033 <
+)time passed 0.00046181678771972656 for func save, current time 1726145041.0339847
+
+inside of save methods
+written to whyenf b'@6 read("User", "last_login", "3", "user2");', > LATENCY 1726145041034 6.1 <
+[Enforcer] @6 OK.
+time taken for enforcer in ms: 0, current time 1726145041.0345697 , (message of enforcer: > LATENCY 1726145041034 6.1 1 2 0 0 0 1726145041034 <
+)
+attribute read processed by whyenf
+time passed 0.000499725341796875for attr last_login with start 1726145041.0341606, current time 1726145041.0346649
+written to whyenf b'@6 write(User, last_login, "user2", user2, "2024-09-12 12:44:01.033265+00:00");', > LATENCY 1726145041034 6.1 <
+[Enforcer] @6 OK.
+time taken for enforcer in ms: 1, current time 1726145041.0352013 , (message of enforcer: > LATENCY 1726145041034 6.1 1 2 0 0 0 1726145041035 <
+)
+attribute write processed by whyenf
+time passed 0.0004799365997314453for attr last_login with start 1726145041.0348158, current time 1726145041.0353
+written to whyenf b'@6 read("User", "last_login", "3", "user2");', > LATENCY 1726145041035 6.1 <
+[Enforcer] @6 OK.
+time taken for enforcer in ms: 0, current time 1726145041.0358195 , (message of enforcer: > LATENCY 1726145041035 6.1 1 2 0 0 0 1726145041035 <
+)
+attribute read processed by whyenf
+time passed 0.00045680999755859375for attr last_login with start 1726145041.0354588, current time 1726145041.0359201
+written to whyenf b'@6 input(LoginView, username, "user2", "3") input(LoginView, password, "password", "3") input(LoginView, csrfmiddlewaretoken, "IxXEdKrNpZsMLWRdPLmnTqIRBHii9j70", "3");', > LATENCY 1726145041045 6.1 <
+[Enforcer] @6 OK.
+time taken for enforcer in ms: 2, current time 1726145041.047258 , (message of enforcer: > LATENCY 1726145041045 6.1 3 4 0 0 0 1726145041047 <
+)
+time passed 0.0015707015991210938 for func LoginView, current time 1726145041.0473273
+written to whyenf b'@6 output(LoginView, response, "username=user2&password=password&csrfmiddlewaretoken=IxXEdKrNpZsMLWRdPLmnTqIRBHii9j70", "3");', > LATENCY 1726145041047 6.1 <
+[Enforcer] @6 OK.
+time passed 0.0004055500030517578 for func LoginView, current time 1726145041.0478418
+time taken for enforcer in ms: 0, current time 1726145041.048352 , (message of enforcer: > LATENCY 1726145041047 6.1 1 2 0 0 0 1726145041047 <
+)
+[12/Sep/2024 07:44:01] "POST /accounts/login/ HTTP/1.1" 302 0
+written to whyenf b'@7 tick();', > LATENCY 1726145041072 7 <
+[Enforcer] @6 nothing to do proactively.
+
+written to whyenf b'@7 output(account_profile.html, user, "user2", "3");', > LATENCY 1726145041103 7.1 <
+[Enforcer] @7 OK.
+time passed 0.0005013942718505859 for func AccountProfileView, current time 1726145041.1034484
+time taken for enforcer in ms: 0, current time 1726145041.1043694 , (message of enforcer: > LATENCY 1726145041103 7.1 1 4 0 0 0 1726145041103 <
+)
+written to whyenf b'@7 read("User", "first_name", "3", "user2");', > LATENCY 1726145041104 7.1 <
+[Enforcer] @7 OK.
+time taken for enforcer in ms: 0, current time 1726145041.1047397 , (message of enforcer: > LATENCY 1726145041104 7.1 1 2 0 0 0 1726145041104 <
+)
+attribute read processed by whyenf
+time passed 0.0006513595581054688for attr first_name with start 1726145041.1042318, current time 1726145041.1048884
+written to whyenf b'@7 read("User", "last_name", "3", "user2");', > LATENCY 1726145041105 7.1 <
+[Enforcer] @7 OK.
+time taken for enforcer in ms: 0, current time 1726145041.1054041 , (message of enforcer: > LATENCY 1726145041105 7.1 1 2 0 0 0 1726145041105 <
+)attribute read processed by whyenf
+time passed 0.0005185604095458984for attr last_name with start 1726145041.104964, current time 1726145041.1054885
+
+[12/Sep/2024 07:44:01] "GET /accounts/profile/ HTTP/1.1" 200 5230
+written to whyenf b'@7 output(registration/login.html, form, "div\n____label_for=id_usernameUsername:/label\n\n\n\ninput_type=text_name=username_autofocus_autocapitalize=none_autocomplete=username_maxlength=150_required_id=id_username\n____\n/div\n\n__div\n____label_for=id_passwordPassword:/label\n\n\n\ninput_type=password_name=password_autocomplete=current-password_required_id=id_password\n____\n______\n____\n/div", "d1cdb858-6712-4654-a521-49dbbca7ec7b") output(registration/login.html, view, "django.contrib.auth.views.LoginView_object_at_0x7fb31f201e40", "d1cdb858-6712-4654-a521-49dbbca7ec7b") output(registration/login.html, next, "", "d1cdb858-6712-4654-a521-49dbbca7ec7b") output(registration/login.html, site, "127.0.0.1:5000", "d1cdb858-6712-4654-a521-49dbbca7ec7b") output(registration/login.html, site_name, "127.0.0.1:5000", "d1cdb858-6712-4654-a521-49dbbca7ec7b");', > LATENCY 1726145041166 7.1 <
+[Enforcer] @7 OK.
+time passed 0.0005621910095214844 for func LoginView, current time 1726145041.166969time taken for enforcer in ms: 0, current time 1726145041.167041 , (message of enforcer: > LATENCY 1726145041166 7.1 5 6 0 0 0 1726145041166 <
+)
+
+[12/Sep/2024 07:44:01] "GET /accounts/login/ HTTP/1.1" 200 5890
+event:  [execute("User", "save", "user3", "AnonymousUser")]
+written to whyenf b'@7 execute("User", "save", "user3", "AnonymousUser");', > LATENCY 1726145041700 7.1 <
+[Enforcer] @7 OK.
+time taken for enforcer in ms: 0, current time 1726145041.7011018 , (message of enforcer: > LATENCY 1726145041700 7.1 1 2 0 0 0 1726145041700 <
+)
+time passed 0.0005130767822265625 for func save, current time 1726145041.7011743
+inside of save methods
+event:  [execute("User", "save", "user3", "user3")]
+written to whyenf b'@7 execute("User", "save", "user3", "user3");', > LATENCY 1726145041736 7.1 <
+[Enforcer] @7 OK.
+time taken for enforcer in ms: 0, current time 1726145041.7367167 , (message of enforcer: > LATENCY 1726145041736 7.1 1 2 0 0 0 1726145041736 <
+)
+time passed 0.0004916191101074219 for func save, current time 1726145041.7367845
+inside of save methods
+written to whyenf b'@7 read("User", "last_login", "4", "user3");', > LATENCY 1726145041737 7.1 <
+[Enforcer] @7 OK.
+attribute read processed by whyenf
+time passed 0.0003974437713623047for attr last_login with start 1726145041.736884, current time 1726145041.7372878
+written to whyenf b'@7 write(User, last_login, "user3", user3, "2024-09-12 12:44:01.736187+00:00");', > LATENCY 1726145041737 7.1 <
+time taken for enforcer in ms: 0, current time 1726145041.7382236 , (message of enforcer: > LATENCY 1726145041737 7.1 1 2 0 0 0 1726145041737 <
+)
+[Enforcer] @7 OK.
+time taken for enforcer in ms: 1, current time 1726145041.7383437 , (message of enforcer: > LATENCY 1726145041737 7.1 1 2 0 0 0 1726145041738 <
+)
+attribute write processed by whyenf
+time passed 0.001171112060546875for attr last_login with start 1726145041.737336, current time 1726145041.738514
+written to whyenf b'@7 read("User", "last_login", "4", "user3");', > LATENCY 1726145041738 7.1 <
+[Enforcer] @7 OK.
+time taken for enforcer in ms: 1, current time 1726145041.7397063 , (message of enforcer: > LATENCY 1726145041738 7.1 1 2 0 0 0 1726145041739 <
+)
+attribute read processed by whyenf
+time passed 0.0010900497436523438for attr last_login with start 1726145041.7387455, current time 1726145041.7398403
+written to whyenf b'@7 input(LoginView, username, "user3", "4") input(LoginView, password, "password", "4") input(LoginView, csrfmiddlewaretoken, "bZZHMCzkv1uQ1dgxoMWhkpUoiDq7ZS0E", "4");', > LATENCY 1726145041748 7.1 <
+[Enforcer] @7 OK.
+time passed 0.0004229545593261719 for func LoginView, current time 1726145041.7485516
+written to whyenf b'@7 output(LoginView, response, "username=user3&password=password&csrfmiddlewaretoken=bZZHMCzkv1uQ1dgxoMWhkpUoiDq7ZS0E", "4");', > LATENCY 1726145041748 7.1 <
+time taken for enforcer in ms: 0, current time 1726145041.7490084 , (message of enforcer: > LATENCY 1726145041748 7.1 3 4 0 0 0 1726145041748 <
+)
+[Enforcer] @7 OK.
+time taken for enforcer in ms: 1, current time 1726145041.7491171 , (message of enforcer: > LATENCY 1726145041748 7.1 1 2 0 0 0 1726145041749 <
+)
+time passed 0.0005631446838378906 for func LoginView, current time 1726145041.7491794
+[12/Sep/2024 07:44:01] "POST /accounts/login/ HTTP/1.1" 302 0
+written to whyenf b'@7 output(account_profile.html, user, "user3", "4");', > LATENCY 1726145041803 7.1 <
+[Enforcer] @7 OK.
+time taken for enforcer in ms: 0, current time 1726145041.8036003 , (message of enforcer: > LATENCY 1726145041803 7.1 1 2 0 0 0 1726145041803 <
+)
+time passed 0.0006322860717773438 for func AccountProfileView, current time 1726145041.8036675
+written to whyenf b'@7 read("User", "first_name", "4", "user3");', > LATENCY 1726145041804 7.1 <
+[Enforcer] @7 OK.
+time taken for enforcer in ms: 1, current time 1726145041.805131 , (message of enforcer: > LATENCY 1726145041804 7.1 1 2 0 0 0 1726145041805 <
+)attribute read processed by whyenf
+
+time passed 0.0005242824554443359for attr first_name with start 1726145041.8047183, current time 1726145041.8052475
+written to whyenf b'@7 read("User", "last_name", "4", "user3");', > LATENCY 1726145041805 7.1 <
+[Enforcer] @7 OK.
+time taken for enforcer in ms: 0, current time 1726145041.8057594 , (message of enforcer: > LATENCY 1726145041805 7.1 1 2 0 0 0 1726145041805 <
+)attribute read processed by whyenf
+time passed 0.0004901885986328125for attr last_name with start 1726145041.805348, current time 1726145041.8058445
+
+[12/Sep/2024 07:44:01] "GET /accounts/profile/ HTTP/1.1" 200 5230
+written to whyenf b'@7 output(registration/login.html, form, "div\n____label_for=id_usernameUsername:/label\n\n\n\ninput_type=text_name=username_autofocus_autocapitalize=none_autocomplete=username_maxlength=150_required_id=id_username\n____\n/div\n\n__div\n____label_for=id_passwordPassword:/label\n\n\n\ninput_type=password_name=password_autocomplete=current-password_required_id=id_password\n____\n______\n____\n/div", "31b3f04a-0e7d-449e-b107-40928c837093") output(registration/login.html, view, "django.contrib.auth.views.LoginView_object_at_0x7fb31f2025c0", "31b3f04a-0e7d-449e-b107-40928c837093") output(registration/login.html, next, "", "31b3f04a-0e7d-449e-b107-40928c837093") output(registration/login.html, site, "127.0.0.1:5000", "31b3f04a-0e7d-449e-b107-40928c837093") output(registration/login.html, site_name, "127.0.0.1:5000", "31b3f04a-0e7d-449e-b107-40928c837093");', > LATENCY 1726145041875 7.1 <
+[Enforcer] @7 OK.
+time taken for enforcer in ms: 0, current time 1726145041.8760252 , (message of enforcer: > LATENCY 1726145041875 7.1 5 6 0 0 0 1726145041875 <
+)
+time passed 0.0006361007690429688 for func LoginView, current time 1726145041.8761215
+[12/Sep/2024 07:44:01] "GET /accounts/login/ HTTP/1.1" 200 5890
+written to whyenf b'@8 tick();', > LATENCY 1726145042073 8 <
+[Enforcer] @7 nothing to do proactively.
+
+event:  [execute("User", "save", "user4", "AnonymousUser")]
+written to whyenf b'@8 execute("User", "save", "user4", "AnonymousUser");', > LATENCY 1726145042445 8.1 <
+[Enforcer] @8 OK.
+time taken for enforcer in ms: 2, current time 1726145042.447374 , (message of enforcer: > LATENCY 1726145042445 8.1 1 4 0 0 0 1726145042447 <
+)
+time passed 0.002148151397705078 for func save, current time 1726145042.4478354
+inside of save methods
+event:  [execute("User", "save", "user4", "user4")]
+written to whyenf b'@8 execute("User", "save", "user4", "user4");', > LATENCY 1726145042485 8.1 <
+[Enforcer] @8 OK.
+time passed 0.0004360675811767578 for func save, current time 1726145042.4857676
+inside of save methods
+written to whyenf b'@8 read("User", "last_login", "5", "user4");', > LATENCY 1726145042485 8.1 <
+time taken for enforcer in ms: 0, current time 1726145042.4862993 , (message of enforcer: > LATENCY 1726145042485 8.1 1 2 0 0 0 1726145042485 <
+)
+[Enforcer] @8 OK.
+time taken for enforcer in ms: 1, current time 1726145042.4864123 , (message of enforcer: > LATENCY 1726145042485 8.1 1 2 0 0 0 1726145042486 <
+)
+attribute read processed by whyenf
+time passed 0.0006804466247558594for attr last_login with start 1726145042.4858255, current time 1726145042.4865127
+written to whyenf b'@8 write(User, last_login, "user4", user4, "2024-09-12 12:44:02.485209+00:00");', > LATENCY 1726145042486 8.1 <
+[Enforcer] @8 OK.
+time taken for enforcer in ms: 1, current time 1726145042.4873228 , (message of enforcer: > LATENCY 1726145042486 8.1 1 2 0 0 0 1726145042487 <
+)attribute write processed by whyenf
+
+time passed 0.0008394718170166016for attr last_login with start 1726145042.4865613, current time 1726145042.4874072
+written to whyenf b'@8 read("User", "last_login", "5", "user4");', > LATENCY 1726145042487 8.1 <
+[Enforcer] @8 OK.
+time taken for enforcer in ms: 0, current time 1726145042.4879918 , (message of enforcer: > LATENCY 1726145042487 8.1 1 2 0 0 0 1726145042487 <
+)
+attribute read processed by whyenf
+time passed 0.00045418739318847656for attr last_login with start 1726145042.4876351, current time 1726145042.4880948
+written to whyenf b'@8 input(LoginView, username, "user4", "5") input(LoginView, password, "password", "5") input(LoginView, csrfmiddlewaretoken, "4IgnYcrEqY6uRQmFXhTENU3La9wxrdYq", "5");', > LATENCY 1726145042495 8.1 <
+[Enforcer] @8 OK.
+time taken for enforcer in ms: 0, current time 1726145042.4958916 , (message of enforcer: > LATENCY 1726145042495 8.1 3 4 0 0 0 1726145042495 <
+)
+time passed 0.0005800724029541016 for func LoginView, current time 1726145042.4959822
+written to whyenf b'@8 output(LoginView, response, "username=user4&password=password&csrfmiddlewaretoken=4IgnYcrEqY6uRQmFXhTENU3La9wxrdYq", "5");', > LATENCY 1726145042496 8.1 <
+[Enforcer] @8 OK.
+time passed 0.0004355907440185547 for func LoginView, current time 1726145042.4965081
+time taken for enforcer in ms: 0, current time 1726145042.496577 , (message of enforcer: > LATENCY 1726145042496 8.1 1 2 0 0 0 1726145042496 <
+)
+[12/Sep/2024 07:44:02] "POST /accounts/login/ HTTP/1.1" 302 0
+written to whyenf b'@8 output(account_profile.html, user, "user4", "5");', > LATENCY 1726145042552 8.1 <
+[Enforcer] @8 OK.
+time passed 0.0004951953887939453 for func AccountProfileView, current time 1726145042.553158time taken for enforcer in ms: 1, current time 1726145042.5532353 , (message of enforcer: > LATENCY 1726145042552 8.1 1 2 0 0 0 1726145042553 <
+)
+
+written to whyenf b'@8 read("User", "first_name", "5", "user4");', > LATENCY 1726145042554 8.1 <
+[Enforcer] @8 OK.
+attribute read processed by whyenf
+time taken for enforcer in ms: 0, current time 1726145042.5547001 , (message of enforcer: > LATENCY 1726145042554 8.1 1 2 0 0 0 1726145042554 <
+)
+time passed 0.0006251335144042969for attr first_name with start 1726145042.5541253, current time 1726145042.5547564
+written to whyenf b'@8 read("User", "last_name", "5", "user4");', > LATENCY 1726145042555 8.1 <
+[Enforcer] @8 OK.
+time taken for enforcer in ms: 1, current time 1726145042.5563395 , (message of enforcer: > LATENCY 1726145042555 8.1 1 2 0 0 0 1726145042556 <
+)
+attribute read processed by whyenf
+time passed 0.0015947818756103516for attr last_name with start 1726145042.5549052, current time 1726145042.5565064
+[12/Sep/2024 07:44:02] "GET /accounts/profile/ HTTP/1.1" 200 5230
+written to whyenf b'@8 output(index.html, title, "Welcome_Simple_Twitter", "1") output(index.html, twits, "", "1") output(index.html, post_form, "class_twitt.forms.TwitForm", "1") output(index.html, keyword_found, "False", "1") output(index.html, accepted_cookie, "False", "1") output(index.html, twit_found, "None", "1");', > LATENCY 1726145042604 8.1 <
+put into queue reac:  [Enforcer] @8 reactively commands:
+Suppress:
+output(index.html, twit_found, None, 1)
+OK.
+time passed 0.0006127357482910156 for func HomeView, current time 1726145042.6050055
+max_of_graph {('output',), ('create', 'execute', 'write'), ('read',), ('input',), ('delete',)}
+res {'output'}
+['(index.html, twit_found, None, 1)']
+time taken for enforcer in ms: 0, current time 1726145042.6076446 , (message of enforcer: > LATENCY 1726145042604 8.1 6 7 0 1 0 1726145042604 <
+)
+additional info : {'type': 'render', 'template': 'indexSup.html', 'context_keys': {'error_details', 'accepted_cookie', 'suppress_target_ad', 'post_form', 'twit_found', 'keyword_found', 'error_args', 'title', 'twits'}, 'context': "{'title': 'Welcome Simple Twitter', 'twits': [], 'post_form': <class 'twitt.forms.TwitForm'>, 'keyword_found': False, 'accepted_cookie': False, 'twit_found': None, 'error_args': (['(index.html, twit_found, None, 1)'],), 'error_details': {}, 'suppress_target_ad': True}", 'func': 'handler_output_sup'}
+[12/Sep/2024 07:44:02] "GET / HTTP/1.1" 200 6764
+written to whyenf b'@8 output(index.html, title, "Welcome_Simple_Twitter", "2") output(index.html, twits, "", "2") output(index.html, post_form, "class_twitt.forms.TwitForm", "2") output(index.html, keyword_found, "False", "2") output(index.html, accepted_cookie, "False", "2") output(index.html, twit_found, "None", "2");', > LATENCY 1726145042656 8.1 <
+put into queue reac:  [Enforcer] @8 reactively commands:
+Suppress:
+output(index.html, twit_found, None, 2)
+OK.
+time taken for enforcer in ms: 0, current time 1726145042.6566303 , (message of enforcer: > LATENCY 1726145042656 8.1 6 7 0 1 0 1726145042656 <
+)time passed 0.0006017684936523438 for func HomeView, current time 1726145042.6567047
+
+max_of_graph {('output',), ('create', 'execute', 'write'), ('read',), ('input',), ('delete',)}
+res {'output'}
+['(index.html, twit_found, None, 1)', '(index.html, twit_found, None, 2)']
+additional info : {'type': 'render', 'template': 'indexSup.html', 'context_keys': {'error_details', 'accepted_cookie', 'suppress_target_ad', 'post_form', 'twit_found', 'keyword_found', 'error_args', 'title', 'twits'}, 'context': "{'title': 'Welcome Simple Twitter', 'twits': [], 'post_form': <class 'twitt.forms.TwitForm'>, 'keyword_found': False, 'accepted_cookie': False, 'twit_found': None, 'error_args': (['(index.html, twit_found, None, 1)', '(index.html, twit_found, None, 2)'],), 'error_details': {}, 'suppress_target_ad': True}", 'func': 'handler_output_sup'}
+[12/Sep/2024 07:44:02] "GET / HTTP/1.1" 200 6764
+written to whyenf b'@8 output(index.html, title, "Welcome_Simple_Twitter", "3") output(index.html, twits, "", "3") output(index.html, post_form, "class_twitt.forms.TwitForm", "3") output(index.html, keyword_found, "False", "3") output(index.html, accepted_cookie, "False", "3") output(index.html, twit_found, "None", "3");', > LATENCY 1726145042664 8.1 <
+put into queue reac:  [Enforcer] @8 reactively commands:
+Suppress:
+output(index.html, twit_found, None, 3)
+OK.
+time taken for enforcer in ms: 1, current time 1726145042.6657577 , (message of enforcer: > LATENCY 1726145042664 8.1 6 7 0 1 0 1726145042665 <
+)
+time passed 0.0010154247283935547 for func HomeView, current time 1726145042.6658478
+max_of_graph {('output',), ('create', 'execute', 'write'), ('read',), ('input',), ('delete',)}
+res {'output'}
+['(index.html, twit_found, None, 1)', '(index.html, twit_found, None, 2)', '(index.html, twit_found, None, 3)']
+additional info : {'type': 'render', 'template': 'indexSup.html', 'context_keys': {'error_details', 'accepted_cookie', 'suppress_target_ad', 'post_form', 'twit_found', 'keyword_found', 'error_args', 'title', 'twits'}, 'context': "{'title': 'Welcome Simple Twitter', 'twits': [], 'post_form': <class 'twitt.forms.TwitForm'>, 'keyword_found': False, 'accepted_cookie': False, 'twit_found': None, 'error_args': (['(index.html, twit_found, None, 1)', '(index.html, twit_found, None, 2)', '(index.html, twit_found, None, 3)'],), 'error_details': {}, 'suppress_target_ad': True}", 'func': 'handler_output_sup'}
+[12/Sep/2024 07:44:02] "GET / HTTP/1.1" 200 6764
+written to whyenf b'@8 output(index.html, title, "Welcome_Simple_Twitter", "4") output(index.html, twits, "", "4") output(index.html, post_form, "class_twitt.forms.TwitForm", "4") output(index.html, keyword_found, "False", "4") output(index.html, accepted_cookie, "False", "4") output(index.html, twit_found, "None", "4");', > LATENCY 1726145042673 8.1 <
+put into queue reac:  [Enforcer] @8 reactively commands:
+Suppress:
+output(index.html, twit_found, None, 4)
+OK.
+time passed 0.0005180835723876953 for func HomeView, current time 1726145042.6734579
+max_of_graph {('output',), ('create', 'execute', 'write'), ('read',), ('input',), ('delete',)}
+time taken for enforcer in ms: 0, current time 1726145042.673616 , (message of enforcer: > LATENCY 1726145042673 8.1 6 7 0 1 0 1726145042673 <
+)
+res {'output'}
+['(index.html, twit_found, None, 1)', '(index.html, twit_found, None, 2)', '(index.html, twit_found, None, 3)', '(index.html, twit_found, None, 4)']
+additional info : {'type': 'render', 'template': 'indexSup.html', 'context_keys': {'error_details', 'accepted_cookie', 'suppress_target_ad', 'post_form', 'twit_found', 'keyword_found', 'error_args', 'title', 'twits'}, 'context': "{'title': 'Welcome Simple Twitter', 'twits': [], 'post_form': <class 'twitt.forms.TwitForm'>, 'keyword_found': False, 'accepted_cookie': False, 'twit_found': None, 'error_args': (['(index.html, twit_found, None, 1)', '(index.html, twit_found, None, 2)', '(index.html, twit_found, None, 3)', '(index.html, twit_found, None, 4)'],), 'error_details': {}, 'suppress_target_ad': True}", 'func': 'handler_output_sup'}
+[12/Sep/2024 07:44:02] "GET / HTTP/1.1" 200 6764
+written to whyenf b'@8 output(index.html, title, "Welcome_Simple_Twitter", "5") output(index.html, twits, "", "5") output(index.html, post_form, "class_twitt.forms.TwitForm", "5") output(index.html, keyword_found, "False", "5") output(index.html, accepted_cookie, "False", "5") output(index.html, twit_found, "None", "5");', > LATENCY 1726145042681 8.1 <
+put into queue reac:  [Enforcer] @8 reactively commands:
+Suppress:
+output(index.html, twit_found, None, 5)
+OK.
+time passed 0.0006594657897949219 for func HomeView, current time 1726145042.6820035time taken for enforcer in ms: 0, current time 1726145042.6820707 , (message of enforcer: > LATENCY 1726145042681 8.1 6 7 0 1 0 1726145042681 <
+)
+
+max_of_graph {('output',), ('create', 'execute', 'write'), ('read',), ('input',), ('delete',)}
+res {'output'}
+['(index.html, twit_found, None, 1)', '(index.html, twit_found, None, 2)', '(index.html, twit_found, None, 3)', '(index.html, twit_found, None, 4)', '(index.html, twit_found, None, 5)']
+additional info : {'type': 'render', 'template': 'indexSup.html', 'context_keys': {'error_details', 'accepted_cookie', 'suppress_target_ad', 'post_form', 'twit_found', 'keyword_found', 'error_args', 'title', 'twits'}, 'context': "{'title': 'Welcome Simple Twitter', 'twits': [], 'post_form': <class 'twitt.forms.TwitForm'>, 'keyword_found': False, 'accepted_cookie': False, 'twit_found': None, 'error_args': (['(index.html, twit_found, None, 1)', '(index.html, twit_found, None, 2)', '(index.html, twit_found, None, 3)', '(index.html, twit_found, None, 4)', '(index.html, twit_found, None, 5)'],), 'error_details': {}, 'suppress_target_ad': True}", 'func': 'handler_output_sup'}
+[12/Sep/2024 07:44:02] "GET / HTTP/1.1" 200 6764

@@ -1,0 +1,38 @@
+Performing system checks...
+
+System check identified no issues (0 silenced).
+September 12, 2024 - 22:32:25
+Django version 5.0.7, using settings 'Twitter.settings'
+Starting development server at http://0.0.0.0:5000/
+Quit the server with CONTROL-C.
+
+[12/Sep/2024 22:32:30] "GET /accounts/login/ HTTP/1.1" 200 5890
+[12/Sep/2024 22:32:30] "POST /accounts/login/ HTTP/1.1" 302 0
+[12/Sep/2024 22:32:30] "GET /accounts/profile/ HTTP/1.1" 200 5230
+[12/Sep/2024 22:32:30] "GET /accounts/login/ HTTP/1.1" 200 5890
+[12/Sep/2024 22:32:31] "POST /accounts/login/ HTTP/1.1" 302 0
+[12/Sep/2024 22:32:31] "GET /accounts/profile/ HTTP/1.1" 200 5230
+[12/Sep/2024 22:32:31] "GET /accounts/login/ HTTP/1.1" 200 5890
+[12/Sep/2024 22:32:31] "POST /accounts/login/ HTTP/1.1" 302 0
+[12/Sep/2024 22:32:31] "GET /accounts/profile/ HTTP/1.1" 200 5230
+[12/Sep/2024 22:32:32] "GET /accounts/login/ HTTP/1.1" 200 5890
+[12/Sep/2024 22:32:32] "POST /accounts/login/ HTTP/1.1" 302 0
+[12/Sep/2024 22:32:32] "GET /accounts/profile/ HTTP/1.1" 200 5230
+[12/Sep/2024 22:32:32] "GET /accounts/login/ HTTP/1.1" 200 5890
+[12/Sep/2024 22:32:33] "POST /accounts/login/ HTTP/1.1" 302 0
+[12/Sep/2024 22:32:33] "GET /accounts/profile/ HTTP/1.1" 200 5230
+[12/Sep/2024 22:32:33] "POST /set-cookie-consent/ HTTP/1.1" 302 0
+[12/Sep/2024 22:32:33] "GET / HTTP/1.1" 200 6169
+[12/Sep/2024 22:32:33] "GET / HTTP/1.1" 200 6169
+[12/Sep/2024 22:32:33] "POST /set-cookie-consent/ HTTP/1.1" 302 0
+[12/Sep/2024 22:32:33] "GET / HTTP/1.1" 200 6169
+[12/Sep/2024 22:32:33] "GET / HTTP/1.1" 200 6169
+[12/Sep/2024 22:32:33] "POST /set-cookie-consent/ HTTP/1.1" 302 0
+[12/Sep/2024 22:32:33] "GET / HTTP/1.1" 200 6169
+[12/Sep/2024 22:32:33] "GET / HTTP/1.1" 200 6169
+[12/Sep/2024 22:32:33] "POST /set-cookie-consent/ HTTP/1.1" 302 0
+[12/Sep/2024 22:32:33] "GET / HTTP/1.1" 200 6169
+[12/Sep/2024 22:32:33] "GET / HTTP/1.1" 200 6169
+[12/Sep/2024 22:32:33] "POST /set-cookie-consent/ HTTP/1.1" 302 0
+[12/Sep/2024 22:32:33] "GET / HTTP/1.1" 200 6169
+[12/Sep/2024 22:32:33] "GET / HTTP/1.1" 200 6169

@@ -1,0 +1,74 @@
+Performing system checks...
+
+System check identified no issues (0 silenced).
+September 06, 2024 - 02:00:32
+Django version 5.0.7, using settings 'Twitter.settings'
+Starting development server at http://0.0.0.0:5000/
+Quit the server with CONTROL-C.
+
+[06/Sep/2024 02:00:37] "GET /accounts/login/ HTTP/1.1" 200 5890
+[06/Sep/2024 02:00:37] "POST /accounts/login/ HTTP/1.1" 302 0
+[06/Sep/2024 02:00:37] "GET /accounts/profile/ HTTP/1.1" 200 5230
+[06/Sep/2024 02:00:37] "GET /accounts/login/ HTTP/1.1" 200 5890
+[06/Sep/2024 02:00:38] "POST /accounts/login/ HTTP/1.1" 302 0
+[06/Sep/2024 02:00:38] "GET /accounts/profile/ HTTP/1.1" 200 5230
+[06/Sep/2024 02:00:38] "POST /set-cookie-consent/ HTTP/1.1" 302 0
+[06/Sep/2024 02:00:38] "GET / HTTP/1.1" 200 6224
+[06/Sep/2024 02:00:38] "GET / HTTP/1.1" 200 6224
+[06/Sep/2024 02:00:38] "POST /set-cookie-consent/ HTTP/1.1" 302 0
+[06/Sep/2024 02:00:38] "GET / HTTP/1.1" 200 6224
+[06/Sep/2024 02:00:38] "GET / HTTP/1.1" 200 6224
+[06/Sep/2024 02:00:38] "POST /set-cookie-consent/ HTTP/1.1" 302 0
+[06/Sep/2024 02:00:38] "GET / HTTP/1.1" 200 6224
+[06/Sep/2024 02:00:38] "GET / HTTP/1.1" 200 6224
+[06/Sep/2024 02:00:38] "POST /set-cookie-consent/ HTTP/1.1" 302 0
+[06/Sep/2024 02:00:38] "GET / HTTP/1.1" 200 6224
+[06/Sep/2024 02:00:38] "GET / HTTP/1.1" 200 6224
+[06/Sep/2024 02:00:38] "POST /set-cookie-consent/ HTTP/1.1" 302 0
+[06/Sep/2024 02:00:38] "GET / HTTP/1.1" 200 6224
+[06/Sep/2024 02:00:39] "GET / HTTP/1.1" 200 6224
+[06/Sep/2024 02:00:39] "POST /set-cookie-consent/ HTTP/1.1" 302 0
+[06/Sep/2024 02:00:39] "GET / HTTP/1.1" 200 6224
+[06/Sep/2024 02:00:39] "GET / HTTP/1.1" 200 6224
+[06/Sep/2024 02:00:39] "POST /set-cookie-consent/ HTTP/1.1" 302 0
+[06/Sep/2024 02:00:39] "GET / HTTP/1.1" 200 6224
+[06/Sep/2024 02:00:39] "GET / HTTP/1.1" 200 6224
+[06/Sep/2024 02:00:39] "POST /set-cookie-consent/ HTTP/1.1" 302 0
+[06/Sep/2024 02:00:39] "GET / HTTP/1.1" 200 6224
+[06/Sep/2024 02:00:39] "GET / HTTP/1.1" 200 6224
+[06/Sep/2024 02:00:39] "POST /set-cookie-consent/ HTTP/1.1" 302 0
+[06/Sep/2024 02:00:39] "GET / HTTP/1.1" 200 6224
+[06/Sep/2024 02:00:39] "GET / HTTP/1.1" 200 6224
+[06/Sep/2024 02:00:39] "POST /set-cookie-consent/ HTTP/1.1" 302 0
+[06/Sep/2024 02:00:39] "GET / HTTP/1.1" 200 6224
+[06/Sep/2024 02:00:39] "GET / HTTP/1.1" 200 6224
+[06/Sep/2024 02:00:39] "POST /set-cookie-consent/ HTTP/1.1" 302 0
+[06/Sep/2024 02:00:39] "GET / HTTP/1.1" 200 6224
+[06/Sep/2024 02:00:39] "GET / HTTP/1.1" 200 6224
+[06/Sep/2024 02:00:39] "POST /set-cookie-consent/ HTTP/1.1" 302 0
+[06/Sep/2024 02:00:39] "GET / HTTP/1.1" 200 6224
+[06/Sep/2024 02:00:39] "GET / HTTP/1.1" 200 6224
+[06/Sep/2024 02:00:39] "POST /set-cookie-consent/ HTTP/1.1" 302 0
+[06/Sep/2024 02:00:39] "GET / HTTP/1.1" 200 6224
+[06/Sep/2024 02:00:39] "GET / HTTP/1.1" 200 6224
+[06/Sep/2024 02:00:39] "POST /set-cookie-consent/ HTTP/1.1" 302 0
+[06/Sep/2024 02:00:39] "GET / HTTP/1.1" 200 6224
+[06/Sep/2024 02:00:40] "GET / HTTP/1.1" 200 6224
+[06/Sep/2024 02:00:40] "POST /set-cookie-consent/ HTTP/1.1" 302 0
+[06/Sep/2024 02:00:40] "GET / HTTP/1.1" 200 6224
+[06/Sep/2024 02:00:40] "GET / HTTP/1.1" 200 6224
+[06/Sep/2024 02:00:40] "POST /set-cookie-consent/ HTTP/1.1" 302 0
+[06/Sep/2024 02:00:40] "GET / HTTP/1.1" 200 6224
+[06/Sep/2024 02:00:40] "GET / HTTP/1.1" 200 6224
+[06/Sep/2024 02:00:40] "POST /set-cookie-consent/ HTTP/1.1" 302 0
+[06/Sep/2024 02:00:40] "GET / HTTP/1.1" 200 6224
+[06/Sep/2024 02:00:40] "GET / HTTP/1.1" 200 6224
+[06/Sep/2024 02:00:40] "POST /set-cookie-consent/ HTTP/1.1" 302 0
+[06/Sep/2024 02:00:40] "GET / HTTP/1.1" 200 6224
+[06/Sep/2024 02:00:40] "GET / HTTP/1.1" 200 6224
+[06/Sep/2024 02:00:40] "POST /set-cookie-consent/ HTTP/1.1" 302 0
+[06/Sep/2024 02:00:40] "GET / HTTP/1.1" 200 6224
+[06/Sep/2024 02:00:40] "GET / HTTP/1.1" 200 6224
+[06/Sep/2024 02:00:40] "POST /set-cookie-consent/ HTTP/1.1" 302 0
+[06/Sep/2024 02:00:40] "GET / HTTP/1.1" 200 6224
+[06/Sep/2024 02:00:40] "GET / HTTP/1.1" 200 6224

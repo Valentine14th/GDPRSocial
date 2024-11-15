@@ -1,0 +1,1 @@
+□ (∀func. ∀param. ∀value. ∀caller. output(func, param, value, caller)  → output(func, param, value, caller))

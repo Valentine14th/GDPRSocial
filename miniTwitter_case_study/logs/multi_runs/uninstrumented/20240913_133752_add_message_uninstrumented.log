@@ -1,0 +1,33 @@
+Performing system checks...
+
+System check identified no issues (0 silenced).
+September 13, 2024 - 00:37:53
+Django version 5.0.7, using settings 'Twitter.settings'
+Starting development server at http://0.0.0.0:5000/
+Quit the server with CONTROL-C.
+
+[13/Sep/2024 00:37:57] "GET /accounts/login/ HTTP/1.1" 200 5890
+[13/Sep/2024 00:37:58] "POST /accounts/login/ HTTP/1.1" 302 0
+[13/Sep/2024 00:37:58] "GET /accounts/profile/ HTTP/1.1" 200 5230
+[13/Sep/2024 00:37:58] "GET /accounts/login/ HTTP/1.1" 200 5890
+[13/Sep/2024 00:37:58] "POST /accounts/login/ HTTP/1.1" 302 0
+[13/Sep/2024 00:37:58] "GET /accounts/profile/ HTTP/1.1" 200 5230
+[13/Sep/2024 00:37:58] "GET /accounts/login/ HTTP/1.1" 200 5890
+[13/Sep/2024 00:37:59] "POST /accounts/login/ HTTP/1.1" 302 0
+[13/Sep/2024 00:37:59] "GET /accounts/profile/ HTTP/1.1" 200 5230
+[13/Sep/2024 00:37:59] "GET /accounts/login/ HTTP/1.1" 200 5890
+[13/Sep/2024 00:38:00] "POST /accounts/login/ HTTP/1.1" 302 0
+[13/Sep/2024 00:38:00] "GET /accounts/profile/ HTTP/1.1" 200 5230
+[13/Sep/2024 00:38:00] "GET /accounts/login/ HTTP/1.1" 200 5890
+[13/Sep/2024 00:38:00] "POST /accounts/login/ HTTP/1.1" 302 0
+[13/Sep/2024 00:38:00] "GET /accounts/profile/ HTTP/1.1" 200 5230
+[13/Sep/2024 00:38:00] "POST /post/twit/ HTTP/1.1" 302 0
+[13/Sep/2024 00:38:00] "GET / HTTP/1.1" 200 6805
+[13/Sep/2024 00:38:00] "POST /post/twit/ HTTP/1.1" 302 0
+[13/Sep/2024 00:38:00] "GET / HTTP/1.1" 200 6805
+[13/Sep/2024 00:38:00] "POST /post/twit/ HTTP/1.1" 302 0
+[13/Sep/2024 00:38:01] "GET / HTTP/1.1" 200 6805
+[13/Sep/2024 00:38:01] "POST /post/twit/ HTTP/1.1" 302 0
+[13/Sep/2024 00:38:01] "GET / HTTP/1.1" 200 6805
+[13/Sep/2024 00:38:01] "POST /post/twit/ HTTP/1.1" 302 0
+[13/Sep/2024 00:38:01] "GET / HTTP/1.1" 200 6805

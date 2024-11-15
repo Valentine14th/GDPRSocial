@@ -1,0 +1,58 @@
+Performing system checks...
+
+System check identified no issues (0 silenced).
+September 12, 2024 - 19:48:09
+Django version 5.0.7, using settings 'Twitter.settings'
+Starting development server at http://0.0.0.0:5000/
+Quit the server with CONTROL-C.
+
+[12/Sep/2024 19:48:14] "GET /accounts/login/ HTTP/1.1" 200 5890
+[12/Sep/2024 19:48:14] "POST /accounts/login/ HTTP/1.1" 302 0
+[12/Sep/2024 19:48:14] "GET /accounts/profile/ HTTP/1.1" 200 5230
+[12/Sep/2024 19:48:14] "GET /accounts/login/ HTTP/1.1" 200 5890
+[12/Sep/2024 19:48:15] "POST /accounts/login/ HTTP/1.1" 302 0
+[12/Sep/2024 19:48:15] "GET /accounts/profile/ HTTP/1.1" 200 5230
+[12/Sep/2024 19:48:15] "GET /accounts/login/ HTTP/1.1" 200 5890
+[12/Sep/2024 19:48:15] "POST /accounts/login/ HTTP/1.1" 302 0
+[12/Sep/2024 19:48:15] "GET /accounts/profile/ HTTP/1.1" 200 5230
+[12/Sep/2024 19:48:16] "GET /accounts/login/ HTTP/1.1" 200 5890
+[12/Sep/2024 19:48:16] "POST /accounts/login/ HTTP/1.1" 302 0
+[12/Sep/2024 19:48:16] "GET /accounts/profile/ HTTP/1.1" 200 5230
+[12/Sep/2024 19:48:16] "GET /accounts/login/ HTTP/1.1" 200 5890
+[12/Sep/2024 19:48:17] "POST /accounts/login/ HTTP/1.1" 302 0
+[12/Sep/2024 19:48:17] "GET /accounts/profile/ HTTP/1.1" 200 5230
+[12/Sep/2024 19:48:17] "GET /accounts/login/ HTTP/1.1" 200 5890
+[12/Sep/2024 19:48:17] "POST /accounts/login/ HTTP/1.1" 302 0
+[12/Sep/2024 19:48:17] "GET /accounts/profile/ HTTP/1.1" 200 5230
+[12/Sep/2024 19:48:17] "GET /accounts/login/ HTTP/1.1" 200 5890
+[12/Sep/2024 19:48:18] "POST /accounts/login/ HTTP/1.1" 302 0
+[12/Sep/2024 19:48:18] "GET /accounts/profile/ HTTP/1.1" 200 5230
+[12/Sep/2024 19:48:18] "GET /accounts/login/ HTTP/1.1" 200 5890
+[12/Sep/2024 19:48:18] "POST /accounts/login/ HTTP/1.1" 302 0
+[12/Sep/2024 19:48:18] "GET /accounts/profile/ HTTP/1.1" 200 5230
+[12/Sep/2024 19:48:18] "GET /accounts/login/ HTTP/1.1" 200 5890
+[12/Sep/2024 19:48:19] "POST /accounts/login/ HTTP/1.1" 302 0
+[12/Sep/2024 19:48:19] "GET /accounts/profile/ HTTP/1.1" 200 5230
+[12/Sep/2024 19:48:19] "GET /accounts/login/ HTTP/1.1" 200 5890
+[12/Sep/2024 19:48:20] "POST /accounts/login/ HTTP/1.1" 302 0
+[12/Sep/2024 19:48:20] "GET /accounts/profile/ HTTP/1.1" 200 5230
+[12/Sep/2024 19:48:20] "GET /twit/delete/521/ HTTP/1.1" 302 0
+[12/Sep/2024 19:48:20] "GET /accounts/twit/ HTTP/1.1" 200 4993
+[12/Sep/2024 19:48:20] "GET /twit/delete/522/ HTTP/1.1" 302 0
+[12/Sep/2024 19:48:20] "GET /accounts/twit/ HTTP/1.1" 200 4993
+[12/Sep/2024 19:48:20] "GET /twit/delete/523/ HTTP/1.1" 302 0
+[12/Sep/2024 19:48:20] "GET /accounts/twit/ HTTP/1.1" 200 4993
+[12/Sep/2024 19:48:20] "GET /twit/delete/524/ HTTP/1.1" 302 0
+[12/Sep/2024 19:48:20] "GET /accounts/twit/ HTTP/1.1" 200 4993
+[12/Sep/2024 19:48:20] "GET /twit/delete/525/ HTTP/1.1" 302 0
+[12/Sep/2024 19:48:20] "GET /accounts/twit/ HTTP/1.1" 200 4993
+[12/Sep/2024 19:48:20] "GET /twit/delete/526/ HTTP/1.1" 302 0
+[12/Sep/2024 19:48:20] "GET /accounts/twit/ HTTP/1.1" 200 4993
+[12/Sep/2024 19:48:20] "GET /twit/delete/527/ HTTP/1.1" 302 0
+[12/Sep/2024 19:48:20] "GET /accounts/twit/ HTTP/1.1" 200 4993
+[12/Sep/2024 19:48:20] "GET /twit/delete/528/ HTTP/1.1" 302 0
+[12/Sep/2024 19:48:20] "GET /accounts/twit/ HTTP/1.1" 200 4993
+[12/Sep/2024 19:48:20] "GET /twit/delete/529/ HTTP/1.1" 302 0
+[12/Sep/2024 19:48:20] "GET /accounts/twit/ HTTP/1.1" 200 4993
+[12/Sep/2024 19:48:20] "GET /twit/delete/530/ HTTP/1.1" 302 0
+[12/Sep/2024 19:48:20] "GET /accounts/twit/ HTTP/1.1" 200 4993

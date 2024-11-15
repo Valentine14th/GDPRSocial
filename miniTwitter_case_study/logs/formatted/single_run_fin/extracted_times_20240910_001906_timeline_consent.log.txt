@@ -1,0 +1,272 @@
+Reactive cmd time time: 0.002444 seconds, Current time: 1725898752.050248
+Enforcer time time: 0.001000 seconds, Current time: 1725898752.051291
+Enforcer time time: 0.000000 seconds, Current time: 1725898752.533175
+Reactive cmd time time: 0.000694 seconds, Current time: 1725898752.533296
+Enforcer time time: 0.000000 seconds, Current time: 1725898752.533910
+Reactive cmd time time: 0.000600 seconds, Current time: 1725898752.534021
+Enforcer time time: 0.000000 seconds, Current time: 1725898752.534486
+Reactive cmd time time: 0.000553 seconds, Current time: 1725898752.534634
+Enforcer time time: 0.000000 seconds, Current time: 1725898752.535178
+Reactive cmd time time: 0.000642 seconds, Current time: 1725898752.535355
+Enforcer time time: 0.000000 seconds, Current time: 1725898752.535925
+Reactive cmd time time: 0.000577 seconds, Current time: 1725898752.536011
+Reactive cmd time time: 0.001400 seconds, Current time: 1725898752.545244
+Reactive cmd time time: 0.000479 seconds, Current time: 1725898752.545919
+Reactive cmd time time: 0.000535 seconds, Current time: 1725898752.618862
+Enforcer time time: 0.000000 seconds, Current time: 1725898752.621957
+Reactive cmd time time: 0.000784 seconds, Current time: 1725898752.622130
+Enforcer time time: 0.000000 seconds, Current time: 1725898752.622864
+Reactive cmd time time: 0.000621 seconds, Current time: 1725898752.622949
+Enforcer time time: 0.000000 seconds, Current time: 1725898752.695152
+Reactive cmd time time: 0.000688 seconds, Current time: 1725898752.695225
+Reactive cmd time time: 0.000694 seconds, Current time: 1725898753.210511
+Enforcer time time: 0.001000 seconds, Current time: 1725898753.212364
+Reactive cmd time time: 0.001652 seconds, Current time: 1725898753.212460
+Enforcer time time: 0.000000 seconds, Current time: 1725898753.213168
+Reactive cmd time time: 0.000653 seconds, Current time: 1725898753.213246
+Enforcer time time: 0.000000 seconds, Current time: 1725898753.213863
+Reactive cmd time time: 0.000656 seconds, Current time: 1725898753.214019
+Enforcer time time: 0.000000 seconds, Current time: 1725898753.214627
+Reactive cmd time time: 0.000671 seconds, Current time: 1725898753.214803
+Reactive cmd time time: 0.000477 seconds, Current time: 1725898753.225193
+Reactive cmd time time: 0.000404 seconds, Current time: 1725898753.225808
+Reactive cmd time time: 0.001893 seconds, Current time: 1725898753.290560
+Reactive cmd time time: 0.000625 seconds, Current time: 1725898753.292669
+Enforcer time time: 0.000000 seconds, Current time: 1725898753.293262
+Enforcer time time: 0.001000 seconds, Current time: 1725898753.293500
+Reactive cmd time time: 0.000853 seconds, Current time: 1725898753.293663
+Reactive cmd time time: 0.001074 seconds, Current time: 1725898753.368920
+Reactive cmd time time: 0.000592 seconds, Current time: 1725898753.905041
+Enforcer time time: 0.000000 seconds, Current time: 1725898753.905723
+Reactive cmd time time: 0.000549 seconds, Current time: 1725898753.905831
+Reactive cmd time time: 0.000443 seconds, Current time: 1725898753.906375
+Enforcer time time: 0.000000 seconds, Current time: 1725898753.906435
+Enforcer time time: 0.000000 seconds, Current time: 1725898753.906952
+Reactive cmd time time: 0.000523 seconds, Current time: 1725898753.907049
+Enforcer time time: 0.000000 seconds, Current time: 1725898753.907561
+Reactive cmd time time: 0.000612 seconds, Current time: 1725898753.907738
+Enforcer time time: 0.001000 seconds, Current time: 1725898753.919862
+Reactive cmd time time: 0.001702 seconds, Current time: 1725898753.919988
+Reactive cmd time time: 0.000958 seconds, Current time: 1725898753.921115
+Enforcer time time: 0.001000 seconds, Current time: 1725898753.987433
+Reactive cmd time time: 0.000719 seconds, Current time: 1725898753.987559
+Enforcer time time: 0.001000 seconds, Current time: 1725898753.989306
+Reactive cmd time time: 0.001134 seconds, Current time: 1725898753.989490
+Enforcer time time: 0.000000 seconds, Current time: 1725898753.990089
+Reactive cmd time time: 0.000615 seconds, Current time: 1725898753.990256
+Enforcer time time: 0.000000 seconds, Current time: 1725898754.064921
+Reactive cmd time time: 0.000844 seconds, Current time: 1725898754.064991
+Enforcer time time: 0.000000 seconds, Current time: 1725898754.596456
+Reactive cmd time time: 0.000582 seconds, Current time: 1725898754.596503
+Enforcer time time: 0.000000 seconds, Current time: 1725898754.597152
+Reactive cmd time time: 0.000582 seconds, Current time: 1725898754.597274
+Reactive cmd time time: 0.000378 seconds, Current time: 1725898754.597704
+Enforcer time time: 0.000000 seconds, Current time: 1725898754.599096
+Enforcer time time: 0.002000 seconds, Current time: 1725898754.599304
+Reactive cmd time time: 0.001632 seconds, Current time: 1725898754.599418
+Enforcer time time: 0.001000 seconds, Current time: 1725898754.600343
+Reactive cmd time time: 0.000978 seconds, Current time: 1725898754.600445
+Reactive cmd time time: 0.000733 seconds, Current time: 1725898754.612484
+Enforcer time time: 0.001000 seconds, Current time: 1725898754.612714
+Enforcer time time: 0.000000 seconds, Current time: 1725898754.613334
+Reactive cmd time time: 0.000695 seconds, Current time: 1725898754.613540
+Enforcer time time: 0.001000 seconds, Current time: 1725898754.679334
+Reactive cmd time time: 0.000819 seconds, Current time: 1725898754.679398
+Enforcer time time: 0.001000 seconds, Current time: 1725898754.681235
+Reactive cmd time time: 0.000654 seconds, Current time: 1725898754.681344
+Enforcer time time: 0.001000 seconds, Current time: 1725898754.682358
+Reactive cmd time time: 0.000915 seconds, Current time: 1725898754.682463
+Enforcer time time: 0.000000 seconds, Current time: 1725898754.759641
+Reactive cmd time time: 0.000667 seconds, Current time: 1725898754.759785
+Enforcer time time: 0.001000 seconds, Current time: 1725898755.303758
+Reactive cmd time time: 0.001775 seconds, Current time: 1725898755.303843
+Enforcer time time: 0.000000 seconds, Current time: 1725898755.304897
+Reactive cmd time time: 0.000976 seconds, Current time: 1725898755.304969
+Enforcer time time: 0.000000 seconds, Current time: 1725898755.305650
+Reactive cmd time time: 0.000732 seconds, Current time: 1725898755.305877
+Enforcer time time: 0.000000 seconds, Current time: 1725898755.307303
+Reactive cmd time time: 0.001415 seconds, Current time: 1725898755.307397
+Enforcer time time: 0.000000 seconds, Current time: 1725898755.308003
+Reactive cmd time time: 0.000606 seconds, Current time: 1725898755.308120
+Enforcer time time: 0.001000 seconds, Current time: 1725898755.318380
+Reactive cmd time time: 0.000698 seconds, Current time: 1725898755.318480
+Enforcer time time: 0.000000 seconds, Current time: 1725898755.319131
+Reactive cmd time time: 0.000647 seconds, Current time: 1725898755.319243
+Reactive cmd time time: 0.000611 seconds, Current time: 1725898755.379044
+Enforcer time time: 0.000000 seconds, Current time: 1725898755.380852
+Reactive cmd time time: 0.000812 seconds, Current time: 1725898755.381037
+Enforcer time time: 0.001000 seconds, Current time: 1725898755.383084
+Reactive cmd time time: 0.001996 seconds, Current time: 1725898755.383251
+Reactive cmd time time: 0.000583 seconds, Current time: 1725898755.451596
+Enforcer time time: 0.000000 seconds, Current time: 1725898755.454336
+Enforcer time time: 0.000000 seconds, Current time: 1725898756.051557
+Reactive cmd time time: 0.000631 seconds, Current time: 1725898756.051675
+Enforcer time time: 0.001000 seconds, Current time: 1725898756.052778
+Reactive cmd time time: 0.001178 seconds, Current time: 1725898756.052954
+Enforcer time time: 0.000000 seconds, Current time: 1725898756.053749
+Reactive cmd time time: 0.000826 seconds, Current time: 1725898756.053850
+Enforcer time time: 0.000000 seconds, Current time: 1725898756.054430
+Reactive cmd time time: 0.000629 seconds, Current time: 1725898756.054596
+Enforcer time time: 0.000000 seconds, Current time: 1725898756.055068
+Reactive cmd time time: 0.000617 seconds, Current time: 1725898756.055273
+Reactive cmd time time: 0.000620 seconds, Current time: 1725898756.089987
+Enforcer time time: 0.000000 seconds, Current time: 1725898756.090604
+Reactive cmd time time: 0.000512 seconds, Current time: 1725898756.090739
+Enforcer time time: 0.001000 seconds, Current time: 1725898756.092211
+Reactive cmd time time: 0.001560 seconds, Current time: 1725898756.092384
+Reactive cmd time time: 0.000487 seconds, Current time: 1725898756.092930
+Enforcer time time: 0.000000 seconds, Current time: 1725898756.093312
+Enforcer time time: 0.000000 seconds, Current time: 1725898756.093471
+Reactive cmd time time: 0.000682 seconds, Current time: 1725898756.093665
+Reactive cmd time time: 0.001109 seconds, Current time: 1725898756.103848
+Enforcer time time: 0.000000 seconds, Current time: 1725898756.104577
+Reactive cmd time time: 0.000589 seconds, Current time: 1725898756.104690
+Enforcer time time: 0.000000 seconds, Current time: 1725898756.168071
+Reactive cmd time time: 0.000629 seconds, Current time: 1725898756.168149
+Enforcer time time: 0.000000 seconds, Current time: 1725898756.169420
+Reactive cmd time time: 0.000659 seconds, Current time: 1725898756.169647
+Enforcer time time: 0.001000 seconds, Current time: 1725898756.170314
+Reactive cmd time time: 0.000634 seconds, Current time: 1725898756.170471
+Reactive cmd time time: 0.000824 seconds, Current time: 1725898756.232836
+Enforcer time time: 0.000000 seconds, Current time: 1725898756.234776
+Reactive cmd time time: 0.000529 seconds, Current time: 1725898756.682948
+Enforcer time time: 0.000000 seconds, Current time: 1725898756.684117
+Reactive cmd time time: 0.001086 seconds, Current time: 1725898756.684277
+Reactive cmd time time: 0.000487 seconds, Current time: 1725898756.684876
+Enforcer time time: 0.000000 seconds, Current time: 1725898756.685258
+Enforcer time time: 0.000000 seconds, Current time: 1725898756.685397
+Reactive cmd time time: 0.000611 seconds, Current time: 1725898756.685537
+Enforcer time time: 0.000000 seconds, Current time: 1725898756.686114
+Reactive cmd time time: 0.000762 seconds, Current time: 1725898756.686360
+Reactive cmd time time: 0.000610 seconds, Current time: 1725898756.725813
+Enforcer time time: 0.000000 seconds, Current time: 1725898756.725883
+Enforcer time time: 0.000000 seconds, Current time: 1725898756.726535
+Reactive cmd time time: 0.000606 seconds, Current time: 1725898756.726615
+Enforcer time time: 0.000000 seconds, Current time: 1725898756.727093
+Reactive cmd time time: 0.000545 seconds, Current time: 1725898756.727253
+Reactive cmd time time: 0.000493 seconds, Current time: 1725898756.727840
+Enforcer time time: 0.000000 seconds, Current time: 1725898756.728797
+Enforcer time time: 0.001000 seconds, Current time: 1725898756.728959
+Reactive cmd time time: 0.001224 seconds, Current time: 1725898756.729110
+Enforcer time time: 0.001000 seconds, Current time: 1725898756.740449
+Reactive cmd time time: 0.001145 seconds, Current time: 1725898756.740525
+Reactive cmd time time: 0.000392 seconds, Current time: 1725898756.741032
+Enforcer time time: 0.000000 seconds, Current time: 1725898756.742010
+Enforcer time time: 0.000000 seconds, Current time: 1725898756.797624
+Reactive cmd time time: 0.000572 seconds, Current time: 1725898756.797707
+Enforcer time time: 0.001000 seconds, Current time: 1725898756.799405
+Reactive cmd time time: 0.000749 seconds, Current time: 1725898756.799556
+Enforcer time time: 0.001000 seconds, Current time: 1725898756.800285
+Reactive cmd time time: 0.000588 seconds, Current time: 1725898756.800344
+Enforcer time time: 0.001000 seconds, Current time: 1725898756.871496
+Reactive cmd time time: 0.000889 seconds, Current time: 1725898756.871605
+Enforcer time time: 0.000000 seconds, Current time: 1725898757.439094
+Reactive cmd time time: 0.000743 seconds, Current time: 1725898757.439186
+Enforcer time time: 0.001000 seconds, Current time: 1725898757.440801
+Reactive cmd time time: 0.001606 seconds, Current time: 1725898757.440953
+Reactive cmd time time: 0.000447 seconds, Current time: 1725898757.441495
+Enforcer time time: 0.000000 seconds, Current time: 1725898757.441952
+Enforcer time time: 0.000000 seconds, Current time: 1725898757.442122
+Reactive cmd time time: 0.000718 seconds, Current time: 1725898757.442263
+Enforcer time time: 0.000000 seconds, Current time: 1725898757.443192
+Reactive cmd time time: 0.000952 seconds, Current time: 1725898757.443307
+Reactive cmd time time: 0.000651 seconds, Current time: 1725898757.481220
+Enforcer time time: 0.000000 seconds, Current time: 1725898757.481294
+Enforcer time time: 0.000000 seconds, Current time: 1725898757.481867
+Reactive cmd time time: 0.000594 seconds, Current time: 1725898757.482012
+Enforcer time time: 0.000000 seconds, Current time: 1725898757.482604
+Reactive cmd time time: 0.000578 seconds, Current time: 1725898757.482709
+Enforcer time time: 0.001000 seconds, Current time: 1725898757.483345
+Reactive cmd time time: 0.000635 seconds, Current time: 1725898757.483500
+Enforcer time time: 0.000000 seconds, Current time: 1725898757.484087
+Reactive cmd time time: 0.000598 seconds, Current time: 1725898757.484240
+Enforcer time time: 0.001000 seconds, Current time: 1725898757.496165
+Reactive cmd time time: 0.001700 seconds, Current time: 1725898757.496294
+Reactive cmd time time: 0.000526 seconds, Current time: 1725898757.496949
+Enforcer time time: 0.000000 seconds, Current time: 1725898757.497961
+Enforcer time time: 0.000000 seconds, Current time: 1725898757.558144
+Reactive cmd time time: 0.000648 seconds, Current time: 1725898757.558232
+Enforcer time time: 0.001000 seconds, Current time: 1725898757.560352
+Reactive cmd time time: 0.001404 seconds, Current time: 1725898757.560575
+Enforcer time time: 0.001000 seconds, Current time: 1725898757.561330
+Reactive cmd time time: 0.000725 seconds, Current time: 1725898757.561481
+Reactive cmd time time: 0.000628 seconds, Current time: 1725898757.629384
+Enforcer time time: 0.000000 seconds, Current time: 1725898758.236942
+Reactive cmd time time: 0.000857 seconds, Current time: 1725898758.237038
+Enforcer time time: 0.000000 seconds, Current time: 1725898758.237632
+Reactive cmd time time: 0.000610 seconds, Current time: 1725898758.237783
+Reactive cmd time time: 0.000513 seconds, Current time: 1725898758.238401
+Enforcer time time: 0.000000 seconds, Current time: 1725898758.239340
+Enforcer time time: 0.001000 seconds, Current time: 1725898758.239509
+Reactive cmd time time: 0.001173 seconds, Current time: 1725898758.239625
+Enforcer time time: 0.001000 seconds, Current time: 1725898758.240616
+Reactive cmd time time: 0.001036 seconds, Current time: 1725898758.240753
+Reactive cmd time time: 0.000490 seconds, Current time: 1725898758.278833
+Enforcer time time: 0.000000 seconds, Current time: 1725898758.279263
+Enforcer time time: 0.000000 seconds, Current time: 1725898758.279431
+Reactive cmd time time: 0.000629 seconds, Current time: 1725898758.279579
+Enforcer time time: 0.001000 seconds, Current time: 1725898758.280194
+Reactive cmd time time: 0.000600 seconds, Current time: 1725898758.280297
+Enforcer time time: 0.000000 seconds, Current time: 1725898758.280752
+Reactive cmd time time: 0.000559 seconds, Current time: 1725898758.280943
+Enforcer time time: 0.000000 seconds, Current time: 1725898758.281308
+Reactive cmd time time: 0.000509 seconds, Current time: 1725898758.281487
+Enforcer time time: 0.001000 seconds, Current time: 1725898758.292322
+Reactive cmd time time: 0.000658 seconds, Current time: 1725898758.292406
+Reactive cmd time time: 0.000625 seconds, Current time: 1725898758.293132
+Enforcer time time: 0.000000 seconds, Current time: 1725898758.294278
+Enforcer time time: 0.000000 seconds, Current time: 1725898758.357924
+Reactive cmd time time: 0.000680 seconds, Current time: 1725898758.358008
+Enforcer time time: 0.001000 seconds, Current time: 1725898758.360403
+Reactive cmd time time: 0.001343 seconds, Current time: 1725898758.360490
+Reactive cmd time time: 0.000408 seconds, Current time: 1725898758.361085
+Enforcer time time: 0.000000 seconds, Current time: 1725898758.361906
+Enforcer time time: 0.001000 seconds, Current time: 1725898758.427337
+Reactive cmd time time: 0.000919 seconds, Current time: 1725898758.427467
+Enforcer time time: 0.000000 seconds, Current time: 1725898758.995025
+Reactive cmd time time: 0.000690 seconds, Current time: 1725898758.995104
+Enforcer time time: 0.000000 seconds, Current time: 1725898758.995807
+Reactive cmd time time: 0.000625 seconds, Current time: 1725898758.995946
+Enforcer time time: 0.000000 seconds, Current time: 1725898758.996457
+Reactive cmd time time: 0.000591 seconds, Current time: 1725898758.996622
+Enforcer time time: 0.000000 seconds, Current time: 1725898758.997092
+Reactive cmd time time: 0.000596 seconds, Current time: 1725898758.997272
+Enforcer time time: 0.000000 seconds, Current time: 1725898758.998847
+Reactive cmd time time: 0.001477 seconds, Current time: 1725898758.998941
+Enforcer time time: 0.000000 seconds, Current time: 1725898759.036487
+Reactive cmd time time: 0.000762 seconds, Current time: 1725898759.036575
+Enforcer time time: 0.001000 seconds, Current time: 1725898759.037882
+Reactive cmd time time: 0.001191 seconds, Current time: 1725898759.038012
+Enforcer time time: 0.000000 seconds, Current time: 1725898759.038844
+Reactive cmd time time: 0.000767 seconds, Current time: 1725898759.038886
+Enforcer time time: 0.000000 seconds, Current time: 1725898759.039476
+Reactive cmd time time: 0.000552 seconds, Current time: 1725898759.039544
+Enforcer time time: 0.000000 seconds, Current time: 1725898759.040151
+Reactive cmd time time: 0.000633 seconds, Current time: 1725898759.040283
+Reactive cmd time time: 0.000588 seconds, Current time: 1725898759.051251
+Enforcer time time: 0.000000 seconds, Current time: 1725898759.051944
+Reactive cmd time time: 0.000580 seconds, Current time: 1725898759.052017
+Reactive cmd time time: 0.000593 seconds, Current time: 1725898759.107888
+Reactive cmd time time: 0.000662 seconds, Current time: 1725898759.109458
+Enforcer time time: 0.001000 seconds, Current time: 1725898759.110353
+Enforcer time time: 0.001000 seconds, Current time: 1725898759.110584
+Reactive cmd time time: 0.001115 seconds, Current time: 1725898759.110752
+Enforcer time time: 0.001000 seconds, Current time: 1725898759.160005
+Reactive cmd time time: 0.001402 seconds, Current time: 1725898759.160167
+Enforcer time time: 0.001000 seconds, Current time: 1725898759.216873
+Reactive cmd time time: 0.001259 seconds, Current time: 1725898759.217008
+Reactive cmd time time: 0.000672 seconds, Current time: 1725898759.225937
+Enforcer time time: 0.000000 seconds, Current time: 1725898759.226012
+Enforcer time time: 0.001000 seconds, Current time: 1725898759.234391
+Reactive cmd time time: 0.000783 seconds, Current time: 1725898759.234526
+Enforcer time time: 0.000000 seconds, Current time: 1725898759.243047
+Reactive cmd time time: 0.000779 seconds, Current time: 1725898759.243185
+Enforcer time time: 0.000000 seconds, Current time: 1725898759.251126
+Reactive cmd time time: 0.000783 seconds, Current time: 1725898759.251263
+Enforcer time time: 0.000000 seconds, Current time: 1725898759.260021
+Reactive cmd time time: 0.000748 seconds, Current time: 1725898759.260149
+Enforcer time time: 0.001000 seconds, Current time: 1725898759.268954
+Reactive cmd time time: 0.001723 seconds, Current time: 1725898759.269071
+Reactive cmd time time: 0.000599 seconds, Current time: 1725898759.278189
+Enforcer time time: 0.000000 seconds, Current time: 1725898759.279827
+Reactive cmd time time: 0.000673 seconds, Current time: 1725898759.286875
