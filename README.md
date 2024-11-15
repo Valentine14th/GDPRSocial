@@ -8,7 +8,7 @@ This repository contains the instrumentation library used to evaluate the enforc
 5. specify the enforcer, formula and signature when running ```manage.py```
 
 ### evaluation of case study
-To run the MiniTwitter application case study example, see ```MiniTwitter_case_study```
+To run the MiniTwitter application case study example, see [MiniTwitter_case_study](https://gitlab.inf.ethz.ch/skrstic/proactive-enforcement-library/-/tree/main/miniTwitter_case_study?ref_type=heads)
 
 
 
