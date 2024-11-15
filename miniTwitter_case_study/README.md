@@ -12,7 +12,7 @@ example run:
 manage.py runserver --noreload -exe=whyenf/bin/whyenf.exe -sig=examples/example_sig.sig -formula=examples/consent.mfotl
 ```
 ### Data 
-The data for the data of the paper can be found in the folders [logs](https://gitlab.inf.ethz.ch/skrstic/proactive-enforcement-library/-/tree/main/miniTwitter_case_study/logs?ref_type=heads) and [plots](https://gitlab.inf.ethz.ch/skrstic/proactive-enforcement-library/-/tree/main/miniTwitter_case_study/plots?ref_type=heads)
+The data of the paper can be found in the folders [logs](https://gitlab.inf.ethz.ch/skrstic/proactive-enforcement-library/-/tree/main/miniTwitter_case_study/logs?ref_type=heads) and [plots](https://gitlab.inf.ethz.ch/skrstic/proactive-enforcement-library/-/tree/main/miniTwitter_case_study/plots?ref_type=heads)
 
 ### Benchmark 
 An example to run the [benchmark](https://gitlab.inf.ethz.ch/skrstic/proactive-enforcement-library/-/tree/main/miniTwitter_case_study/benchmark/privacy_testsuite?ref_type=heads)
