@@ -11,6 +11,9 @@ example run:
 ```
 manage.py runserver --noreload -exe=whyenf2/bin/whyenf.exe -sig=examples/example_sig.sig -formula=examples/consent.mfotl
 ```
+### Data 
+The data for the data of the paper can be found in the folders 
+
 
 
 
