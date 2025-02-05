@@ -16,25 +16,28 @@ Including another URLconf
 from django.urls import path, include
 from django.contrib import admin
 
-from instrlib.instr_WF import Instr_WF
+from instrlib.django.url import InstrumentURL
+from twitt.enforcer import logger
+
 urlpatterns = [ 
     path('admin/', admin.site.urls),
     path('', include('twitt.urls')),
 ]
 
-toInstr = {"twitt.views.AccountProfileView", 
-           "django.contrib.auth.views.LoginView",
-           "twitt.views.SignUpView",
-           "twitt.views.custom_logout",
-           "twitt.views.MyTwitsView",
-           "twitt.views.PostTwitView",
-           "twitt.views.FollowListView",
-           "twitt.views.EditTwitView",
-           "twitt.views.FollowUserView",
-           "twitt.views.HomeView",
-           "haystack.views.SearchView",
-           "twitt.views.delete_twit",
-           "twitt.views.SetCookieConsentView",
-           }
-instr_WF = Instr_WF(urlpatterns, toInstr)
-urlpatterns = instr_WF(urlpatterns)
+to_instrument = {
+    "twitt.views.AccountProfileView", 
+    "django.contrib.auth.views.LoginView",
+    "twitt.views.SignUpView",
+    "twitt.views.custom_logout",
+    "twitt.views.MyTwitsView",
+    "twitt.views.PostTwitView",
+    "twitt.views.FollowListView",
+    "twitt.views.EditTwitView",
+    "twitt.views.FollowUserView",
+    "twitt.views.HomeView",
+    "haystack.views.SearchView",
+    "twitt.views.delete_twit",
+    "twitt.views.SetCookieConsentView"
+}
+
+urlpatterns = InstrumentURL(logger, to_instrument)(urlpatterns)

@@ -12,11 +12,10 @@ from twitt.models import Twit
 
 # from twitt.models import User
 
-
 class SignUpForm(UserCreationForm):
 	class Meta:
 		model = User
-		fields = ["username",'first_name','last_name']
+		fields = ["username", 'first_name', 'last_name']
 
 class TwitForm(forms.ModelForm):
 	class Meta:

@@ -1,7 +1,7 @@
 from django.contrib.auth import logout
 from django.http import Http404, HttpResponse, HttpResponseBadRequest
 from django.contrib.auth.decorators import login_required
-from django.shortcuts import redirect, get_object_or_404
+from django.shortcuts import get_object_or_404
 from django.template.response import TemplateResponse
 from django.utils.decorators import method_decorator
 from django.utils.timezone import now
@@ -12,7 +12,8 @@ import redis
 from .models import Twit, Follow, User
 from twitt.forms import SignUpForm, TwitForm
 
-from instrlib.custom_http import redirect, render
+from instrlib.django.custom_http import redirect, render
+
 class LoginRequiredMixin(object):
 	"""It ensures that user is authenticated
 
@@ -67,8 +68,7 @@ class FollowUserView(LoginRequiredMixin, CreateView):
 	"""
 
 	def get(self, request, *args, **kwargs):
-		following_list = list(Follow.objects.filter(follower=request.user).values_list('following').values_list('pk',
-		                                                                                                        flat=True))
+		following_list = list(Follow.objects.filter(follower=request.user).values_list('following').values_list('pk', flat=True))
 		following_list.append(request.user.pk)
 		# remove all users that I am following
 		users = User.objects.exclude(pk__in=following_list)
@@ -217,8 +217,7 @@ class EditTwitView(LoginRequiredMixin, UpdateView):
 		if twit.author != request.user:
 			return redirect('/')
 		return twit
-
-
+	
 
 def custom_logout(request):
 	"""
@@ -226,6 +225,7 @@ def custom_logout(request):
 	"""
 	logout(request)
 	return redirect('/')
+
 
 class SetCookieConsentView(View):
 	def post(self, request, *args, **kwargs):
@@ -239,6 +239,7 @@ class SetCookieConsentView(View):
 			return HttpResponseBadRequest("Invalid request")
 		return response
     
+
 @login_required
 def delete_twit(request, pk):
     return redirect('/')

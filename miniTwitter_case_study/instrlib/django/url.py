@@ -1,28 +1,28 @@
 from django.http import HttpRequest
 from django.urls import URLPattern, URLResolver
-
-from instrlib.custom_http import Wrapped_Http_Reponse, Wrapped_Http_Response_Redirect
-from instrlib.event_to_func import max_element, graph_sup, graph_cau
 from django.template.response import TemplateResponse
 from collections.abc import Iterable
 import uuid
-from instrlib.instr_mapping import InstrMapping
-from instrlib.instrumentor_class import Instrument
-from instrlib.logger import Logger
-from instrlib.event import *
-from instrlib.global_vars import globals
-from instrlib.schema_WF import schema_WF
 
-class Instr_WF(Instrument):
-    def __init__(self, url_list,  mapping=None):
-        mp = self.generate_wf_map(url_list, mapping)
-        self.logger = Logger(mp, schema_WF)
-        super().__init__(self.logger, [], [])
+from instrlib.django.custom_http import Wrapped_Http_Reponse, Wrapped_Http_Response_Redirect
+from instrlib.handler_graph import max_element
+from instrlib.mapping import Mapping
+from instrlib.instrument import Instrument
+from instrlib.logger import Logger
+from instrlib.django.schemas import url_schema
+from instrlib.event import Event, Functional, Generic
+
+class InstrumentURL(Instrument):
+
+    def __init__(self, logger : Logger, mapping : set[str]):
+        super(InstrumentURL, self).__init__(logger)
+        self.mapping = mapping
+        self.logger.extend_schema(url_schema)
    
     """
     generate mapping of input and output events for the specified views in mappings/all 
     """
-    def generate_wf_map(self, urlpatterns, mp, mapping= InstrMapping()):
+    def generate_url_map(self, urlpatterns, mp, mapping = Mapping()):
         for pattern in urlpatterns:
             if isinstance(pattern, URLPattern):
                 view = pattern.callback.view_class if hasattr(pattern.callback, 'view_class') else pattern.callback
@@ -30,17 +30,33 @@ class Instr_WF(Instrument):
                 if mp is not None and pattern.lookup_str not in mp:
                     continue
                 def f(view, request, *args, **kwargs):
+                    def unlist(l):
+                        if type(l) is list and len(l) == 1:
+                            return l[0]
+                        else:
+                            return l
                     qualname = view.__qualname__ if hasattr(view, '__qualname__') else view.__class__.__name__
-                    events = [Generic('input', qualname, key, self.enclose_quotes(self.escape_quotes(val)),  self.enclose_quotes(str(self.get_caller(request)))) for key, val in kwargs.items()]
+                    events = [
+                        Generic(
+                            'input', 
+                            qualname, 
+                            key, 
+                            unlist(val), 
+                            self.get_caller(request)
+                        ) 
+                        for key, val in kwargs.items()
+                    ]
                     return events
-                mapping.populate((qualname, 'input'), InputEvent('input', f))
-                mapping.populate((qualname, 'output'), InputEvent('output', f))
+                mapping.populate((qualname, 'input'),  Functional('input',  f))
+                mapping.populate((qualname, 'output'), Functional('output', f))
             elif isinstance(pattern, URLResolver):
-                self.generate_wf_map(pattern.url_patterns, mp, mapping)
+                self.generate_url_map(pattern.url_patterns, mp, mapping)
         return mapping    
     
-    def __call__(self, target):
-        return self.decorate_all_views(target)
+    def __call__(self, urlpatterns):
+        url_mp = self.generate_url_map(urlpatterns, self.mapping)
+        self.logger.extend_mapping(url_mp)
+        return self.decorate_all_views(urlpatterns)
     
     """
     return current caller of request
@@ -123,30 +139,41 @@ class Instr_WF(Instrument):
     """
     def generate_input(self, qualname, io, view, request, **kwargs):
         events = []
-        if (qualname, 'input') in self.mp and (request.method == "GET" or request.method == "POST"):
-            x = self.mp[(qualname, io)]
+        if (qualname, 'input') in self.logger.enforcer.mp and (request.method == "GET" or request.method == "POST"):
+            x = self.logger.enforcer.mp[(qualname, io)]
             updated_kwargs = {**kwargs, **request.GET, **request.POST}
-            events = x(view, request, **(updated_kwargs))
-        cause_flag, supr_flag, self.cause_events, self.supr_events = self.send_events(events, qualname)
+            events = x(view, request, **updated_kwargs)
+        cause_flag, supr_flag, self.logger.cau_events, self.logger.sup_events = self.send_events(events, qualname)
         if supr_flag:
-            response = self.invoke_handler(graph_sup, self.supr_events, self.logger.supr_enc, globals.supr_event_map, qualname, **kwargs)
+            self.invoke_handler(
+                self.logger.enforcer.mp.sup_graph, 
+                self.supr_events, 
+                self.logger.sup_enc, 
+                self.logger.enforcer.mp.sup_event_map, 
+                qualname, **kwargs)
         elif cause_flag:
-            response = self.invoke_handler(graph_cau, self.cause_events, self.logger.cause_enc, globals.cause_event_map, qualname, **kwargs)
+            self.invoke_handler(
+                self.logger.enforcer.mp.cau_graph, 
+                self.cause_events, 
+                self.logger.cau_enc, 
+                self.logger.enforcer.mp.cau_event_map, 
+                qualname, **kwargs)
+            
     def send_events(self, events, qualname):
-        cause_flag, supr_flag = False, False
+        cau_flag, sup_flag = False, False
         if events:
-            cause_flag, supr_flag, self.cause_events, self.supr_events = super().check_round_trip_time(events, qualname, 1, qualname)
-        return cause_flag, supr_flag, self.cause_events, self.supr_events
+            cau_flag, sup_flag, self.logger.cau_events, self.logger.sup_events = super().check_round_trip_time(events, qualname, 1, qualname)
+        return cau_flag, sup_flag, self.logger.cau_events, self.logger.sup_events
     
     def generate_output(self, qualname, response, request, *args, **kwargs):
         events = []
-        if (qualname, 'output') in self.mp:
+        if (qualname, 'output') in self.logger.enforcer.mp:
             if isinstance(response, Wrapped_Http_Reponse):
                 keys = response.additional_info['context_keys']
                 name = response.additional_info['template']
                 if keys:
                     for key, val in keys.items():
-                        events.append(Event('output', self.enclose_quotes(name) ,self.enclose_quotes(key), self.enclose_quotes(val),self.enclose_quotes(str(self.get_caller(request)))))
+                        events.append(Event('output', name, key, val, str(self.get_caller(request))))
             elif isinstance(response, TemplateResponse):
                 context = {}
                 if hasattr(response, 'get_context_data'):
@@ -156,45 +183,30 @@ class Instr_WF(Instrument):
                 template_names = response.template_name if isinstance(response.template_name, Iterable) and not isinstance(response.template_name, str) else [response.template_name]
                 for template in template_names:
                     for key, val in context.items():
-                        val = self.escape_quotes(val)
-                        events.append(Event('output', template, key, self.enclose_quotes(val),self.enclose_quotes(str(self.get_caller(request)))))
+                        events.append(Event('output', template, key, val, str(self.get_caller(request))))
             elif hasattr(response, 'rendered_content'):
-                events = {Event('output',  qualname, 'response', self.enclose_quotes(self.escape_quotes(response.rendered_content)), self.enclose_quotes(str(self.get_caller(request))))}
+                events = [Event('output',  qualname, 'response', response.rendered_content, str(self.get_caller(request)))]
             elif isinstance(response, Wrapped_Http_Response_Redirect):
                 events = []
                 if response.additional_info['context_keys']:
-                    for k, v in response.additional_info['context_keys']:
-                        events.append(Event('output', f'"{(response.redirect)}"', k, v, self.enclose_quotes(str(self.get_caller(request)))))
+                    for key, val in response.additional_info['context_keys']:
+                        events.append(Event('output', f'"{(response.redirect)}"', key, val, str(self.get_caller(request))))
                 else:
-                    events.append(Event('output', f'"{"redirect"}"', f'"{(response.redirect)}"',  f'"{response.additional_info["func"]}"', self.enclose_quotes(str(self.get_caller(request)))))
-            elif self.escape_quotes(request.body.decode()) !='':
-                events = {Event('output', qualname, 'response', f'"{self.escape_quotes(request.body.decode())}"', self.enclose_quotes(str(self.get_caller(request))))}
-            cause_flag, supr_flag, self.cause_events, self.supr_events = self.send_events(events, qualname)
-            if supr_flag:
-                response = self.handler_output(self.supr_events, globals.supr_event_map, request, response, qualname, *args, **kwargs)
-            elif cause_flag:
-                response = self.handler_output(self.cause_events, globals.cause_event_map, request, response, qualname, *args, **kwargs)
+                    events.append(Event('output', f'"{"redirect"}"', f'"{(response.redirect)}"',  f'"{response.additional_info["func"]}"', str(self.get_caller(request))))
+            else:
+                events = [Event('output', qualname, 'response', request.body.decode(), str(self.get_caller(request)))]
+            cau_flag, sup_flag, self.cau_events, self.sup_events = self.send_events(events, qualname)
+            if sup_flag:
+                response = self.handler_output(self.sup_events, self.logger.enforcer.mp.sup_event_map, request, response, qualname, *args, **kwargs)
+            elif cau_flag:
+                response = self.handler_output(self.cau_events, self.logger.enforcer.mp.cau_event_map, request, response, qualname, *args, **kwargs)
         return response
+    
     def handler_output(self, events, mp, request, response, qualname, *args, **kwargs):
-        max = max_element(graph_sup, events)
+        max = max_element(self.logger.enforcer.mp.sup_graph, events)
         for el in max:
             handler = mp.get(el) 
-            print(self.logger.supr_enc.get(el))
-            response = handler(request, response, self.logger.supr_enc.get(el), *args, **kwargs)
+            response = handler(request, response, self.logger.sup_enc.get(el), *args, **kwargs)
             response = self.generate_output(qualname, response, request, *args, **kwargs)
         return response  
-          
-    def escape_quotes(self, s):
-        s = str(s)  # Ensure s is a string
-        s = s.replace('\\', '')  
-        s = s.replace('"', '') 
-        s = s.replace('\'', '') 
-        s = s.replace('[', '') 
-        s = s.replace(']', '')
-        s = s.replace('<', '')  
-        s = s.replace('>', '')
-        s = s.replace(' ', '_')
-        return s
-  
-    def enclose_quotes(self, s):
-        return f'"{s}"'    
+       

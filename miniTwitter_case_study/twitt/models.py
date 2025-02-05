@@ -1,35 +1,42 @@
 from __future__ import unicode_literals
-from django.contrib.auth.models import User
+from typing import Any
+from django.contrib.auth.models import User as BaseUser
 
 from django.db import models
-from ambient_toolbox.models import CommonInfo
+from ambient_toolbox.models import CommonInfo # type: ignore
 from django.utils.timezone import now
 
-from instrlib.instr_ORM import Instr_ORM
-from instrlib.global_vars import globals
-from twitt.application_globals import app_global
+from instrlib.django.orm import InstrumentORM
 
+from twitt.enforcer import logger
+
+User = InstrumentORM(
+	logger, 
+	{"User.first_name", "User.last_name", "User.is_staff", "User.email", "User.save", "User.last_login"}
+)(BaseUser)
+
+@InstrumentORM(logger, {"Follow.follower", "Follow.following", "Follow.date", "Follow"})
 class Follow(CommonInfo):
 	"""
 	Define Follow model which will hold list of follower and following
 	and time when he/she started following
 	"""
-	follower = models.ForeignKey(User, related_name='follower', db_index=True, on_delete=models.CASCADE)
-	following = models.ForeignKey(User, related_name='following', db_index=True, on_delete=models.CASCADE)
-	date = models.DateTimeField(default=now)
+	follower  : models.ForeignKey    = models.ForeignKey(User, related_name='follower', db_index=True, on_delete=models.CASCADE)
+	following : models.ForeignKey    = models.ForeignKey(User, related_name='following', db_index=True, on_delete=models.CASCADE)
+	date      : models.DateTimeField = models.DateTimeField(default=now)
 
 	class Meta:
 		unique_together = ('follower', 'following')
 
-
+@InstrumentORM(logger, {"Twit.content", "Twit.posted_on", "Twit.updated_on", "Twit.author", "Twit.save"})
 class Twit(CommonInfo):
 	"""
 	Twit model which holds twit data
 	"""
-	content = models.CharField(max_length=140)
-	posted_on = models.DateTimeField(default=now)
-	updated_on = models.DateTimeField(default=now, db_index=True)
-	author = models.ForeignKey(User, db_index=True, on_delete=models.CASCADE)
+	content    : models.CharField     = models.CharField(max_length=140)
+	posted_on  : models.DateTimeField = models.DateTimeField(default=now)
+	updated_on : models.DateTimeField = models.DateTimeField(default=now, db_index=True)
+	author     : models.ForeignKey    = models.ForeignKey(User, db_index=True, on_delete=models.CASCADE)
 
 	def save(self, *args, **kwargs):
 
@@ -42,17 +49,3 @@ class Twit(CommonInfo):
 			self.updated_on = now()
 
 		super(Twit, self).save(*args, **kwargs)
-
-instr_follow = Instr_ORM(Follow, {"Follow.follower", "Follow.following", "Follow.date", "Follow"})
-Follow = instr_follow(Follow)
-print("instrumenting follow")
-instr_twit = Instr_ORM(Twit, {"Twit.content", "Twit.posted_on", "Twit.updated_on", "Twit.author", "Twit.save", })
-
-Twit = instr_twit(Twit)
-print("instrumenting twit")
-
-instr_user = Instr_ORM(User, {"User.first_name", "User.last_name", "User.is_staff", "User.email", "User.save", "User.last_login"})
-User = instr_user(User)
-print("instrumenting user")
-
-app_global.twit = Twit
