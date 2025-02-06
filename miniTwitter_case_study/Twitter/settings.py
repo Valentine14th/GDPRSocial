@@ -51,6 +51,7 @@ MIDDLEWARE = [
     'ambient_toolbox.middleware.current_user.CurrentUserMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'instrlib.middleware.RequestMiddleware',
 ]
 
 ROOT_URLCONF = 'Twitter.urls'

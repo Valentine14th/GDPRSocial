@@ -8,6 +8,7 @@ from django.utils.timezone import now
 from django.views import View
 from django.views.generic import TemplateView, CreateView, FormView, UpdateView
 
+from instrlib.django.purposes import with_purpose
 from instrlib.instrument import Instrument
 
 from .models import Twit, Follow, User
@@ -25,15 +26,6 @@ class LoginRequiredMixin(object):
 	def dispatch(self, request, *args, **kwargs):
 		return super(LoginRequiredMixin, self).dispatch(request, *args, **kwargs)
 	
-@Instrument(logger)
-class Marketing:
-
-	@classmethod
-	def has_keyword__marketing(cls, user, keyword):
-		for user_twit in Twit.objects.filter(author=user).order_by('-posted_on')[:50]:
-			if keyword.lower() in user_twit.content.lower():
-				return True
-		return False
 
 class HomeView(LoginRequiredMixin, TemplateView):
 	"""Home page login is required
@@ -41,15 +33,17 @@ class HomeView(LoginRequiredMixin, TemplateView):
 	"""
 	template_name = 'index.html'
 
+	@with_purpose('marketing')
 	def generate_advertisement(self):
 		keyword = "GDPR"
-		if True:#self.check_cookie_status():
-			if Marketing.has_keyword__marketing(self.request.user, keyword):
-				return ("<p>GDPR compliance is important. "
-						"Check out the latest <a target=\"_blank\" "
-						"href=\"https://academic.oup.com/book/41324\">"
-						"GDPR commentary</a>.</p>")
-		
+		#if self.check_cookie_status():
+		if True:
+			for user_twit in Twit.objects.filter(author=self.request.user).order_by('-posted_on')[:50]:
+				if user_twit.content and keyword.lower() in user_twit.content.lower():
+					return ("<p>GDPR compliance is important. "
+							"Check out the latest <a target=\"_blank\" "
+							"href=\"https://academic.oup.com/book/41324\">"
+							"GDPR commentary</a>.</p>")
 		return ("<p>Love cooking? "
 				"Check out the latest <a target=\"_blank\" "
 				"href=\"https://www.bettybossi.ch/de/shop/produkt/the-swiss-cookbook-kochbuch-27048/\">"

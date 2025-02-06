@@ -1,6 +1,5 @@
 from queue import Queue
 import threading
-import json
 
 from instrlib.enforcer import Enforcer
 from instrlib.event import *
@@ -88,27 +87,26 @@ class Logger:
                 raise Exception(f'Type mismatch for event {name}. Expected {arg_type} for arg {arg_idx}, got {type(arg)}.')
         return tuple(new_args)
 
-    def parse_event(self, name : str, args_list : list[tuple[str, ...]], cmd : str) -> None:
-        for args in args_list:
-            args_tuple = self.parse_args(name, args)
-            if cmd == 'Suppress':
-                if name in self.mp.sup_event_map:
-                    if name not in self.sup_enc:
-                        self.sup_enc[name] = [args_tuple]
-                    else:
-                        self.sup_enc[name].append(args_tuple)
-                    self.sup_events.add(name)
+    def parse_event(self, name : str, args : tuple[str, ...], cmd : str) -> None:
+        args_tuple = self.parse_args(name, args)
+        if cmd == 'Suppress':
+            if name in self.mp.sup_event_map:
+                if name not in self.sup_enc:
+                    self.sup_enc[name] = [args_tuple]
                 else:
-                    raise Exception(f'No suppression handler defined for suppressed event {name}')
-            if cmd == 'Cause':
-                if name in self.mp.cau_event_map: 
-                    if name not in self.cau_enc:
-                        self.cau_enc[name] = [args_tuple]
-                    else:
-                        self.cau_enc[name].append(args_tuple)
-                    self.cau_events.add(name)
+                    self.sup_enc[name].append(args_tuple)
+                self.sup_events.add(name)
+            else:
+                raise Exception(f'No suppression handler defined for suppressed event {name}')
+        if cmd == 'Cause':
+            if name in self.mp.cau_event_map: 
+                if name not in self.cau_enc:
+                    self.cau_enc[name] = [args_tuple]
                 else:
-                    raise Exception(f'No causation handler defined for caused event {name}')
+                    self.cau_enc[name].append(args_tuple)
+                self.cau_events.add(name)
+            else:
+                raise Exception(f'No causation handler defined for caused event {name}')
 
     """
     check for each event that the event is defined through the schema and 

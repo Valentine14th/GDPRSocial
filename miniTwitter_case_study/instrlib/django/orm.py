@@ -1,3 +1,4 @@
+from threading import local
 from instrlib.instrument import Instrument
 from instrlib.event import Event, Generic
 from instrlib.mapping import Mapping
@@ -40,12 +41,12 @@ class InstrumentORM(Instrument):
                     field_value = getattr(inst, field_name) if isinstance(field_name, str) else object.__getattribute__(inst, field_name.name)
                     field_name = field_name if isinstance(field_name, str) else field_name.name
                     if (inst.__class__.__name__, field_name, 'write') in  self.logger.mp:
-                        event = [Event('write', inst.__class__.__name__, field_name, str(inst), str(CommonInfo.get_current_user()), str(field_value))]
+                        event = Event('write', inst.__class__.__name__, field_name, str(inst), str(CommonInfo.get_current_user()), str(field_value)).copies_with_purposes()
                         cau_flag, sup_flag, cau_events, sup_events = self.check_round_trip_time_attr(self, event, 'write', field_name, 1)
                         if sup_flag:
                             print(f"Suppression for save method detected, rollback/deletion of transaction needed")
             if cau_flag:
-                return self.invoke_handler(
+                self.invoke_handler(
                     self.logger.enforcer.mp.cau_graph, 
                     cau_events, 
                     self.logger.cause_enc, 
@@ -78,17 +79,17 @@ class InstrumentORM(Instrument):
                         cau_flag, sup_flag, cau_events, sup_events = instr.check_round_trip_time_attr(instr, events, qualname, name, 1)
                         if cau_flag:
                             instr.invoke_handler(
-                                self.logger.enforcer.mp.cau_graph, 
+                                instr.logger.enforcer.mp.cau_graph, 
                                 cau_events, 
                                 instr.logger.cau_enc, 
-                                self.logger.enforcer.mp.cau_event_map, 
+                                instr.logger.enforcer.mp.cau_event_map, 
                                 object.__getattribute__(self, name))
                         if sup_flag:
-                            instr.invoke_handler(
-                                self.logger.enforcer.mp.sup_graph, 
+                            return instr.invoke_handler(
+                                instr.logger.enforcer.mp.sup_graph, 
                                 sup_events, 
                                 instr.logger.sup_enc, 
-                                self.logger.enforcer.mp.sup_event_map, 
+                                instr.logger.enforcer.mp.sup_event_map, 
                                 object.__getattribute__(self, name))
             return object.__getattribute__(self, name)
         cls.__getattribute__ = custom_getattribute
@@ -115,7 +116,8 @@ class InstrumentORM(Instrument):
                         Generic(
                             'create', 
                             lambda *l, **kw : l[0],
-                            lambda *l, **kw:CommonInfo.get_current_user()
+                            lambda *l, **kw: CommonInfo.get_current_user(),
+                            with_purpose = True,
                         )
                     )
                     mapping.populate(
@@ -124,7 +126,8 @@ class InstrumentORM(Instrument):
                             'delete', 
                             lambda *l, **kw : l[0],  
                             lambda *l, **kw: str(l[2]), 
-                            lambda *l, **kw:CommonInfo.get_current_user()
+                            lambda *l, **kw: CommonInfo.get_current_user(),
+                            with_purpose = True,
                         )
                     )
                 else:
@@ -140,7 +143,8 @@ class InstrumentORM(Instrument):
                                 lambda *l, **kw : l[0].__qualname__, 
                                 lambda *l, **kw : str(l[1]),
                                 lambda *l, **kw : str(l[2]), 
-                                lambda *l, **kw : str(CommonInfo.get_current_user())
+                                lambda *l, **kw : str(CommonInfo.get_current_user()),
+                                with_purpose = True,
                             )
                         )
                     else: #attribute
@@ -153,7 +157,8 @@ class InstrumentORM(Instrument):
                                 lambda *l, **kw : str(l[0]), 
                                 lambda *l, **kw : str(l[1]), 
                                 lambda *l, **kw : str(l[2]),
-                                lambda *l, **kw : str(CommonInfo.get_current_user())
+                                lambda *l, **kw : str(CommonInfo.get_current_user()),
+                                with_purpose = True,
                             )
                         )
                         # l[2] clsname, l[3] attr name, l[1] instance self, l[4] value
@@ -165,7 +170,8 @@ class InstrumentORM(Instrument):
                                 lambda *l, **kw : str(l[1]), 
                                 lambda *l, **kw : str(l[2]), 
                                 lambda *l, **kw : str(CommonInfo.get_current_user()),  
-                                lambda *l, **kw: l[3]
+                                lambda *l, **kw: l[3],
+                                with_purpose = True,
                             )
                         )
             cls._instrumented = True

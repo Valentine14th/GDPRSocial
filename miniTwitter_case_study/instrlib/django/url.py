@@ -42,7 +42,8 @@ class InstrumentURL(Instrument):
                             qualname, 
                             key, 
                             unlist(val), 
-                            self.get_caller(request)
+                            self.get_caller(request),
+                            with_purpose = True,
                         ) 
                         for key, val in kwargs.items()
                     ]
@@ -63,7 +64,7 @@ class InstrumentURL(Instrument):
     """
     def get_caller(self, request):
         if request.user.is_authenticated:
-            return request.user.id
+            return str(request.user)
         else:
             if not request.session.session_key:
                 request.session.create()
@@ -173,7 +174,7 @@ class InstrumentURL(Instrument):
                 name = response.additional_info['template']
                 if keys:
                     for key, val in keys.items():
-                        events.append(Event('output', name, key, val, str(self.get_caller(request))))
+                        events += Event('output', name, key, val, str(self.get_caller(request)), with_purpose = True).copies_with_purposes()
             elif isinstance(response, TemplateResponse):
                 context = {}
                 if hasattr(response, 'get_context_data'):
@@ -183,18 +184,18 @@ class InstrumentURL(Instrument):
                 template_names = response.template_name if isinstance(response.template_name, Iterable) and not isinstance(response.template_name, str) else [response.template_name]
                 for template in template_names:
                     for key, val in context.items():
-                        events.append(Event('output', template, key, val, str(self.get_caller(request))))
+                        events += Event('output', template, key, val, str(self.get_caller(request)), with_purpose = True).copies_with_purposes()
             elif hasattr(response, 'rendered_content'):
-                events = [Event('output',  qualname, 'response', response.rendered_content, str(self.get_caller(request)))]
+                events = Event('output',  qualname, 'response', response.rendered_content, str(self.get_caller(request)), with_purpose = True).copies_with_purposes()
             elif isinstance(response, Wrapped_Http_Response_Redirect):
                 events = []
                 if response.additional_info['context_keys']:
                     for key, val in response.additional_info['context_keys']:
-                        events.append(Event('output', f'"{(response.redirect)}"', key, val, str(self.get_caller(request))))
+                        events += Event('output', f'"{(response.redirect)}"', key, val, str(self.get_caller(request)), with_purpose = True).copies_with_purposes()
                 else:
-                    events.append(Event('output', f'"{"redirect"}"', f'"{(response.redirect)}"',  f'"{response.additional_info["func"]}"', str(self.get_caller(request))))
+                    events += Event('output', f'"{"redirect"}"', f'"{(response.redirect)}"',  f'"{response.additional_info["func"]}"', str(self.get_caller(request)), with_purpose = True).copies_with_purposes()
             else:
-                events = [Event('output', qualname, 'response', request.body.decode(), str(self.get_caller(request)))]
+                events = Event('output', qualname, 'response', request.body.decode(), str(self.get_caller(request)), with_purpose = True).copies_with_purposes()
             cau_flag, sup_flag, self.cau_events, self.sup_events = self.send_events(events, qualname)
             if sup_flag:
                 response = self.handler_output(self.sup_events, self.logger.enforcer.mp.sup_event_map, request, response, qualname, *args, **kwargs)

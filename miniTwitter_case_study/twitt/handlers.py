@@ -26,10 +26,11 @@ def output_sup_handler(request, response, *args, **kwargs):
         return render(request, 'indexSup.html', response.context_data)
     else:
         return error_page_view(request, *args, **kwargs)
-    
-def boolean_sup_handler(*args):
-    return False
 
 def url_handler(orig, event_args, response, *args, **kwargs):
-    print(f"args: {event_args}, kwargs: {kwargs}")
+    print(f"URL handler -- args: {event_args}, kwargs: {kwargs}")
     return orig
+
+def none_handler(orig, event_args, response, *args, **kwargs):
+    print(f"None handler -- args: {event_args}, kwargs: {kwargs}")
+    return None
