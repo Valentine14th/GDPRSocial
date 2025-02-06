@@ -59,9 +59,10 @@ class Functional(Event):
     
 class TimedTuple:
 
-    def __init__(self, tsp : float, event_tuple : tuple[Any, ...]):
-        self.tsp         = tsp
-        self.event_tuple = event_tuple
+    def __init__(self, tsp : float, event_tuple : tuple[Any, ...], expects_response : bool = True):
+        self.tsp              = tsp
+        self.event_tuple      = event_tuple
+        self.expects_response = expects_response
 
     def __lt__(self, other : "TimedTuple") -> bool:
         return self.tsp < other.tsp

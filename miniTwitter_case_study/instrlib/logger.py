@@ -1,6 +1,6 @@
 from queue import Queue
 import threading
-import re
+import json
 
 from instrlib.enforcer import Enforcer
 from instrlib.event import *
@@ -55,24 +55,18 @@ class Logger:
         event.set()
         return cau_flag, sup_flag, self.cau_events, self.sup_events
     
-    def get_command(self, cause_flag : bool, supr_flag : bool, singleQueue : Queue) -> tuple[bool, bool]:
+    def get_command(self, cau_flag : bool, sup_flag : bool, singleQueue : Queue) -> tuple[bool, bool]:
         while not singleQueue.empty():
             stms = singleQueue.get()
             while not stms.empty():
-                stm = stms.get()
-                lines = stm.splitlines()
-                idx = 0
-                while idx < len(lines):
-                    line = lines[idx]
-                    if  self.enforcer.is_cau_line(line):
-                        cause_flag = True
-                        idx = self.parse_event(lines, idx, 'Cause')
-                    if self.enforcer.is_sup_line(line):
-                        supr_flag = True
-                        idx = self.parse_event(lines, idx, 'Suppress')
-                    else:
-                        idx += 1
-        return cause_flag, supr_flag
+                msg = stms.get()
+                for name, args in msg.get("cause", {}):
+                    cau_flag = True
+                    self.parse_event(name, args, 'Cause')
+                for name, args in msg.get("suppress", {}):
+                    sup_flag = True
+                    self.parse_event(name, args, 'Suppress')
+        return cau_flag, sup_flag
 
     def parse_args(self, name : str, args : tuple[str, ...]) -> tuple[Any, ...]:
         if name not in self.schema: 
@@ -90,34 +84,22 @@ class Logger:
                 raise Exception(f'Type mismatch for event {name}. Expected {arg_type} for arg {arg_idx}, got {type(arg)}.')
         return tuple(new_args)
 
-    def parse_event(self, lines : list[str], idx : int, cmd : str) -> int:
-        events : dict[str, set[tuple[str, ...]]] = {}
-        while idx < len(lines):
-            line = lines[idx]
-            idx += 1
-            if self.enforcer.is_last_line(line):
-                idx += 1
-                break
-            matches = self.enforcer.parse_events(line)
-            events |= matches
+    def parse_event(self, name : str, args_list : list[tuple[str, ...]], cmd : str) -> None:
+        for args in args_list:
+            args_tuple = self.parse_args(name, args)
+            if name in self.mp.sup_event_map and cmd == 'Suppress':
+                if name not in self.sup_enc:
+                    self.sup_enc[name] = [args_tuple]
+                else:
+                    self.sup_enc[name].append(args_tuple)
+                self.sup_events.add(name)
+            if name in self.mp.cau_event_map and cmd == 'Cause':
+                if name not in self.cau_enc:
+                    self.cau_enc[name] = [args_tuple]
+                else:
+                    self.cau_enc[name].append(args_tuple)
+                self.cau_events.add(name)
 
-        for name, args_set in events.items():
-            for args in args_set:
-                args = self.parse_args(name, args)
-                if name in self.mp.sup_event_map and cmd == 'Suppress':
-                    if name not in self.sup_enc:
-                        self.sup_enc[name] = [args]
-                    else:
-                        self.sup_enc[name].append(args)
-                    self.sup_events.add(name)
-                if name in self.mp.cau_event_map and cmd == 'Cause':
-                    if name not in self.cau_enc:
-                        self.cau_enc[name] = [args]
-                    else:
-                        self.cau_enc[name].append(args)
-                    self.cau_events.add(name)
-        return idx
-    
     """
     check for each event that the event is defined through the schema and 
     has the same numer and type as defined in the schema 

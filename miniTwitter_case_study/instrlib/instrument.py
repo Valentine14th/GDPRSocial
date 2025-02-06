@@ -110,7 +110,7 @@ class Instrument:
         res = self.logger.log(events, event, flag_q)
         event.wait()
         end = time.time()
-        print(f"Calling attribute {qualname} took {int((end-start)*1000)} ms" )
+        print(f"Calling function {cls_name}.{qualname} took {int((end-start)*1000)} ms" )
         if (end-start > eps):
             print(f"Consider increasing the time unit as the roundtrip time is more than {eps}", flush=True)
         return res

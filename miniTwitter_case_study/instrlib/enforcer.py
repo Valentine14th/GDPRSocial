@@ -6,6 +6,8 @@ from threading import Thread, Event
 from time import time, sleep
 import datetime
 import re
+import json
+from typing import Any
 
 from instrlib.timer import Timer
 from instrlib.mapping import Mapping
@@ -37,53 +39,9 @@ class Enforcer(ABC):
     @abstractmethod
     def parse_events(self, input_string : str) -> dict[str, set[tuple[str, ...]]]:
         pass
-        
-    @abstractmethod
-    def is_cau_line(self, input_string : str) -> bool:
-        pass
-
-    @abstractmethod
-    def is_sup_line(self, input_string : str) -> bool:
-        pass
-
-    @abstractmethod
-    def is_last_line(self, input_string : str) -> bool:
-        pass
-
-    @abstractmethod
-    def is_tick_line(self, input_string : str) -> bool:
-        pass
-
-    @abstractmethod
-    def is_latency_line(self, input_string : str) -> bool:
-        pass
-
-    @abstractmethod
-    def is_nothing_to_do_proactively_line(self, input_string : str) -> bool:
-        pass
-    
-    @abstractmethod
-    def is_proactive_command_line(self, input_string : str) -> bool:
-        pass
-
-    @abstractmethod
-    def is_skippable_line(self, input_string : str) -> bool:
-        pass
-
-    @abstractmethod
-    def latency_line(self, tsp : float) -> str:
-        pass
 
     @abstractmethod
     def tick(self) -> str:
-        pass
-
-    @abstractmethod
-    def parse_message(self, str : str) -> str:
-        pass
-    
-    @abstractmethod
-    def parse_latency(self, str : str) -> Decimal | None:
         pass
 
     def run_timer_thread(self) -> None:
@@ -142,6 +100,7 @@ class EnfPal(Enforcer):
             self.exe,
             '-sig',     self.sig,
             '-formula', self.formula,
+            '-json',
         ]
     
     def parse_events(self, input_string : str) -> dict[str, set[tuple[str, ...]]]:
@@ -155,52 +114,9 @@ class EnfPal(Enforcer):
             else:
                 event_args[event_name] = {arg_tuple}
         return event_args
-    
-    def is_cau_line(self, input_string : str) -> bool:
-        return "Cause: " in input_string
-    
-    def is_sup_line(self, input_string : str) -> bool:
-        return "Suppress: " in input_string
-
-    def is_last_line(self, input_string : str) -> bool:
-        return input_string.strip().endswith("OK.")
-    
-    def is_tick_line(self, input_string : str) -> bool:
-        return "tick" in input_string
-    
-    def is_latency_line(self, input_string : str) -> bool:
-        return "LATENCY" in input_string
-    
-    def is_nothing_to_do_proactively_line(self, input_string : str) -> bool:
-        return "nothing to do proactively" in input_string
-    
-    def is_proactive_command_line(self, input_string : str) -> bool:
-        return 'proactively commands:' in input_string
-    
-    def is_skippable_line(self, input_string : str) -> bool:
-        return "formula" in input_string
-    
-    def latency_line(self, tsp : float) -> str:
-        return f"> LATENCY {int(time()*1000)} {tsp} <"
-    
+        
     def tick(self) -> str:
         return "tick()"
-    
-    def parse_message(self, msg : str) -> str:
-        start_index = msg.find("[Enforcer]")
-        if start_index != -1:
-            msg = msg[start_index:]
-        return msg
-    
-    def parse_latency(self, str : str) -> Decimal | None:
-        lines = str.split('\n')
-        latency_line = next((line for line in lines if self.is_latency_line(line)), None)
-        if latency_line:
-            clean = latency_line[1:-1]
-        parts = clean.split()
-        decimal1 = Decimal(parts[1])
-        decimal2 = Decimal(parts[-1])
-        return decimal2 - decimal1 if parts else None 
     
 
 def _print(agent : str, msg : str) -> None:
@@ -236,10 +152,11 @@ def writer(enforcer : Enforcer, log_file : str | None) -> None:
     _print("writer", "Starting")
     while True:
         stm = b''
-        event = enforcer.write_prio.get()
+        event : TimedTuple = enforcer.write_prio.get()
         tsp = event.tsp
         (flag, innerqueue, stm) = event.event_tuple
-        enforcer.read_queue.put(TimedTuple(tsp, (flag, innerqueue, stm)))
+        if event.expects_response:
+            enforcer.read_queue.put(TimedTuple(tsp, (flag, innerqueue, stm)))
         assert enforcer.ocaml_proc is not None
         if enforcer.ocaml_proc.poll() is None:
             try:
@@ -249,10 +166,6 @@ def writer(enforcer : Enforcer, log_file : str | None) -> None:
                 assert enforcer.ocaml_proc.stdin is not None
                 enforcer.ocaml_proc.stdin.write(stm)
                 enforcer.ocaml_proc.stdin.flush()
-                #lat = enforcer.latency_line(tsp)
-                #if not enforcer.is_tick_line(stm.decode()):
-                #    enforcer.ocaml_proc.stdin.write(lat.encode())
-                #    enforcer.ocaml_proc.stdin.flush()
                 _print("writer", f"Sent to enforcer: {stm.decode()}")
             except Exception as e:
                 _print("writer", f"Error: {e}")
@@ -266,48 +179,31 @@ used to create a proactive thread or wake up worker thread
 def reader(enforcer : Enforcer) -> None:
     _print("reader", "Starting")
 
-    def getstm(proc, msg):
-        while not (enforcer.is_last_line(msg) \
-                   or enforcer.is_nothing_to_do_proactively_line(msg) \
-                   or enforcer.is_tick_line(msg)):# \
-                   #or enforcer.is_latency_line(msg)):
-            curr = proc.stdout.readline()
-            msg = msg + curr.decode()
-        return msg
+    def getstm(proc):
+        output = proc.stdout.readline()
+        while output:
+            msg = output.decode()
+            try:
+                return json.loads(msg)            
+            except:
+                _print("reader", f"Skipping non-JSON: {msg[:-1]}")
+            output = proc.stdout.readline()
+        return None
 
     assert enforcer.ocaml_proc is not None
     while enforcer.ocaml_proc.poll() is None: 
         try:
             assert enforcer.ocaml_proc.stdout is not None
-            output = enforcer.ocaml_proc.stdout.readline()
-            if output:
-                msg = output.decode()
-                msg = getstm(enforcer.ocaml_proc, msg)
-                _print("reader", f"Received from enforcer: {msg[:-1]}")
-                order_msg : str = ""
-                if enforcer.is_skippable_line(msg):
-                    event = enforcer.read_queue.get()
-                #if enforcer.is_latency_line(msg):
-                #    t = enforcer.parse_latency(msg)
-                #    _print("reader", f"Enforcer response time: {t} ms")
-                #    continue
-                if not enforcer.read_queue.empty() and not enforcer.is_cau_line(msg):
-                    event = enforcer.read_queue.get()
-                    (flag, innerqueue, order_msg_bytes) = event.event_tuple
-                    order_msg = order_msg_bytes.decode()
-                if enforcer.is_tick_line(order_msg) and enforcer.is_nothing_to_do_proactively_line(msg):
-                    continue
-                else:
-                    while enforcer.is_tick_line(order_msg) and not enforcer.read_queue.empty():
-                        event = enforcer.read_queue.get()
-                        (flag, innerqueue, order_msg_bytes) = event.event_tuple
-                        order_msg = order_msg_bytes.decode()
-                        flag.set()
+            msg = getstm(enforcer.ocaml_proc)
+            if msg is not None:
+                _print("reader", f"Received from enforcer: {msg}")
+                event = enforcer.read_queue.get()
+                (flag, innerqueue, order_msg) = event.event_tuple
+                _print("reader", f"Matching request: {order_msg.decode()}")
                 small_queue : Queue = Queue()
-                msg = enforcer.parse_message(msg)
                 small_queue.put(msg)
                 innerqueue.put(small_queue)
-                if enforcer.is_proactive_command_line(msg):
+                if msg.get("proactive", False) and len(msg.get("cause", [])) > 0:
                     handle_proactive_commands(msg, enforcer)
                 flag.set()
         except Exception as e:
@@ -330,9 +226,10 @@ def timer(enforcer : Enforcer, order : PriorityQueue, unit : float = 1):
             stm = enforcer.ts_bytes(enforcer.tick(), tsp)
             event = Event()
             _print("timer", f"tick({tsp})")
-            order.put(TimedTuple(tsp, (event, Queue(), stm)))
+            order.put(TimedTuple(tsp, (event, Queue(), stm), expects_response = not timer.first_time))
         sleep(unit)
         timer.current_time += 1
+        timer.first_time    = False
     _print("timer", "Terminated")
 
 
@@ -349,13 +246,12 @@ def handle_proactive_commands(msg : str, enforcer : Enforcer):
 """
 newly spawned proactive worker thread used to proactively cause events
 """
-def spawn_proactive_thread(msg : str, enforcer : Enforcer) -> None:
+def spawn_proactive_thread(msg : dict[str, Any], enforcer : Enforcer) -> None:
     _print("proactive", f"Starting newly spawned proactive thread: {msg}")
-    args = enforcer.parse_events(msg) 
-    # print(f"proactive cmds {events} with args {args}")
-    for name, arg in args.items():
-        _print("proactive", f'Event to be proactively caused: {name} with arguments {arg}')
-    event_names = tuple(set(args.keys()))
+    for name, args in msg["cause"].items():
+        for arg in args:
+            _print("proactive", f'Event to be proactively caused: {name} with arguments {arg}')
+    event_names = tuple(set(msg["cause"].keys()))
     assert enforcer.mp is not None
     max = max_element(enforcer.mp.cau_graph, event_names)
     _print("proactive", f'Max element: {max}')
@@ -364,5 +260,4 @@ def spawn_proactive_thread(msg : str, enforcer : Enforcer) -> None:
         if handler is None:
             _print("proactive", f"Failed to find a handler for {h_key}")
         else:
-            # used for function composition in case events as a whole are not in the mapping 
-            handler({k: v for (k, v) in args.items() if k in h_key})
+            handler({name: args for (name, args) in msg["cause"].items() if name in h_key})
