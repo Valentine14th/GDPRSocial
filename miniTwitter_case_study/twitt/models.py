@@ -39,13 +39,9 @@ class Twit(CommonInfo):
 	author     : models.ForeignKey    = models.ForeignKey(User, db_index=True, on_delete=models.CASCADE)
 
 	def save(self, *args, **kwargs):
-
-		# At inital set both as current time
-
 		if self.posted_on is None:
 			self.posted_on = now()
 			self.updated_on = now()
 		else:
 			self.updated_on = now()
-
 		super(Twit, self).save(*args, **kwargs)

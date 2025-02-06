@@ -1,1 +1,1 @@
-□ (∀caller. ∀val. output("index.html", "twit_found", val, caller) → ⧫ (input("SetCookieConsentView", "accept", "true", caller)))
+□ (∀caller. process_marketing(caller) → ⧫ (input("SetCookieConsentView", "accept", "true", caller)))

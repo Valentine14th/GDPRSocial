@@ -5,8 +5,8 @@
 # GitHub http://github.com/sonus21
 """""""""""""""""""""""""""""""""""""""""
 from haystack import indexes # type: ignore
-from twitt.models import Twit
 
+from twitt.models import Twit
 
 class TwitIndex(indexes.SearchIndex, indexes.Indexable):
     text = indexes.CharField(document=True, use_template=True)

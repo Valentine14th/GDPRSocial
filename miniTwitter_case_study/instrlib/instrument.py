@@ -26,7 +26,10 @@ class Instrument:
         def instr(x):
             if callable(x):
                 f = self.logger.mp[(qualname,x.__name__)]
-                return self.decorate_function(x, f, target,  x.__name__)
+                if hasattr(x, '__self__') and x.__self__ is target: # classmethod
+                    return self.decorate_classmethod(x, f, target, x.__name__)
+                else:
+                    return self.decorate_function(x, f, target, x.__name__)
             elif isinstance(x, property):
                 return self.decorate_property(x, target,  x.fget.__name__)
             return x
@@ -46,6 +49,17 @@ class Instrument:
                 setattr(target, attr_name, decorated_cls)
         
         return target
+    
+    def decorate_classmethod(self, x, f, target, qualname : str):
+        def wrapper(*args, **kwargs):
+            events = f(*args, **kwargs)
+            cau_flag, sup_flag, cau_events, sup_events = self.check_round_trip_time(events, qualname, 1,  target.__qualname__, False, *args, **kwargs)
+            if cau_flag:
+                return self.invoke_handler(self.logger.mp.cau_graph, cau_events, self.logger.cau_enc, self.logger.mp.cau_event_map, x(*args, **kwargs))
+            if sup_flag:
+                return self.invoke_handler(self.logger.mp.sup_graph, sup_events, self.logger.sup_enc, self.logger.mp.sup_event_map, x(*args, **kwargs))
+            return x(*args, **kwargs)
+        return wrapper
     
     def decorate_function(self, x, f, target, qualname : str):
         def wrapper(inst, *args, **kwargs):
@@ -86,7 +100,7 @@ class Instrument:
                     # print(f"Custom __getattribute__ called for attribute '{name}'")
                     f = instr.logger.mapping[(qualname, name, 'read')]
                     events = f(qualname, name)
-                    instr.check_round_trip_time_attr(instr, events, 'read', name, 1)
+                    instr.check_round_trip_time_attr(instr, events, qualname, name, 1)
             return object.__getattribute__(self, name)
         cls.__getattribute__ = custom_getattribute
               
@@ -115,13 +129,13 @@ class Instrument:
             print(f"Consider increasing the time unit as the roundtrip time is more than {eps}", flush=True)
         return res
     
-    def check_round_trip_time_attr(self, instr : "Instrument", events : list[Event], event_name : str, cls_name : str, eps : float, val=(), flag_q : bool = False):
+    def check_round_trip_time_attr(self, instr : "Instrument", events : list[Event], cls_name : str, attr_name : str, eps : float, val=(), flag_q : bool = False):
         start = time.time()
         event = threading.Event()
         res = instr.logger.log(events, event, flag_q)
         event.wait()
         end = time.time()
-        print(f"Calling attribute {cls_name} took {int((end-start)*1000)} ms" )
+        print(f"Calling attribute {cls_name}.{attr_name} took {int((end-start)*1000)} ms" )
         if (end-start > eps):
             print(f"Consider increasing the time unit as the roundtrip time is more than {eps} s", flush=True)
         return res

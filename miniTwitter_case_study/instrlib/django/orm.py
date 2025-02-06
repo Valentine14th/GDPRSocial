@@ -1,4 +1,3 @@
-from instrlib.handler_graph import max_element
 from instrlib.instrument import Instrument
 from instrlib.event import Event, Generic
 from instrlib.mapping import Mapping
@@ -76,7 +75,7 @@ class InstrumentORM(Instrument):
                     self_str = str(object.__getattribute__(self, 'pk'))
                     events = f(qualname, name, self_str)
                     if self_str is not None and self_str is not None:
-                        cau_flag, sup_flag, cau_events, sup_events = instr.check_round_trip_time_attr(instr, events, 'read', name, 1)
+                        cau_flag, sup_flag, cau_events, sup_events = instr.check_round_trip_time_attr(instr, events, qualname, name, 1)
                         if cau_flag:
                             instr.invoke_handler(
                                 self.logger.enforcer.mp.cau_graph, 
@@ -98,7 +97,7 @@ class InstrumentORM(Instrument):
     """
     generates fToEvent
     """    
-    def generate_full_map(self, cls,  set=None):
+    def generate_full_map(self, cls, set=None):
         mapping = Mapping()
         if not (issubclass(cls, models.Model)):
             raise Exception("This instrumentation should only be used for ORM models")
