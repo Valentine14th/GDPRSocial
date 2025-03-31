@@ -1,64 +1,86 @@
 """
 An event consists of a name and some potential arguments
 """
+from typing import Any, Callable
+
+from instrlib.middleware import _thread_locals
+
 class Event:
-    def __init__(self, name, *args, **kwargs):
-        self.name = name
-        self.args = args
-        self.kwargs = kwargs      
-    def get_num_args(self):
-        return len(self.args)
-    def get_num_kwargs(self):
-        return len(self.kwargs)       
-    def __str__(self):
-        args = [arg if (not callable(arg)) 
-                     else arg.__name__ for arg in self.args]
-        args_str = ', '.join(map(str, args))
-        kwargs_str = ', '.join([f'{k}={v}' for k, v in self.kwargs.items()])
-        if kwargs_str and args_str:
-            return f"{self.name}({args_str}, {kwargs_str})"
-        elif kwargs_str and not args_str:
-            return f"{self.name}({kwargs_str})"
+
+    def __init__(self, name : str, *args : Any, with_purpose : bool = False):
+        self.name         : str             = name
+        self.args         : tuple[Any, ...] = args
+        self.with_purpose : bool            = with_purpose
+
+    def copies_with_purposes(self):
+        if self.with_purpose:
+            if hasattr(_thread_locals, 'request'):
+                return [Event(self.name, *(list(self.args) + [purpose])) 
+                        for purpose in _thread_locals.request.META.get("purposes", {"service"})]
+            else:
+                return [Event(self.name, *(list(self.args) + ["internal"]))]
         else:
-            return f"{self.name}({args_str})"
-    def __repr__(self):
+            return [self]
+
+    def get_num_args(self) -> int:
+        return len(self.args)
+    
+    def format(self, s : Any) -> str:
+        s = str(s)
+        if not s.isnumeric():
+            return '"' + s.replace('"', '\\"') + '"'
+        else:
+            return s
+        
+    def __str__(self) -> str:
+        args = [arg if not callable(arg) else arg.__name__ for arg in self.args]
+        args_str = ', '.join(map(self.format, args))
+        return f"{self.name}({args_str})"
+        
+    def __repr__(self) -> str:
         return self.__str__()
+
 
 """
 returns event with a specified name and a list of events, 
 with the specified functions applied to its arguments
 """
 class Generic(Event):
-    def __init__(self, name, *args, **kwargs):
-        super().__init__(name, *args, **kwargs)
-    def __call__(self, *args, **kwargs):
-        list = [f(*args, **kwargs) for f in self.args]
-        dic = {n:f(*args, **kwargs) for (n,f) in self.kwargs.items()}
-        if len(list)==1:
-            return [Event(self.name, *list[0], **dic)]
-        return [Event(self.name, *list, **dic)]
+
+    def __init__(self, name : str, *args : Callable[..., Any], with_purpose : bool = False):
+        super().__init__(name, *args, with_purpose = with_purpose)
+
+    def __call__(self, *args : list[Any]) -> list[Event]:
+        list = [f(*args) for f in self.args]
+        return Event(self.name, *list, with_purpose = self.with_purpose).copies_with_purposes()
                 
+
 """returns Event with no arguments, only the name"""
 class Simple(Generic):
-    def __init__(self, name, *args, **kwargs):
-        super().__init__(name, *args, **kwargs)
-        
-    def __call__(self, *args, **kwargs):
-        return [Event(self.name)]
-    
-#returns all arguments (without target class)    
-class Args(Generic):
-    def __init__(self, name, *args, **kwargs):
-        super().__init__(name, *args, **kwargs)
-    def __call__(self, *args, **kwargs):
-        if len(self.args) == 1:  
-            return Event(self.name, **self.kwargs)
-        return [Event(self.name, *args[1:], **kwargs)]
 
-class InputEvent(Event):
-    def __init__(self, name, *args, **kwargs):
-        super().__init__(name, *args, **kwargs)
+    def __init__(self, name : str, with_purpose : bool = False):
+        super().__init__(name, with_purpose = with_purpose)
+        
+    def __call__(self, *args : Any) -> list[Event]:
+        return Event(self.name, with_purpose = self.with_purpose).copies_with_purposes()
+
+
+class Functional(Event):
+
+    def __init__(self, name : str, f : Callable[..., list[Event]], with_purpose : bool = False):
+        super().__init__(name, f, with_purpose = with_purpose)
     
-    def __call__(self, *args, **kwargs):
-        return self.args[0](*args, **kwargs)
+    def __call__(self, *args : Any, **kwargs : Any) -> list[Event]:
+        events : list[Event] = self.args[0](*args, **kwargs)
+        return [event_copy for event in events for event_copy in event.copies_with_purposes()]
     
+
+class TimedTuple:
+
+    def __init__(self, tsp : float, event_tuple : tuple[Any, ...], expects_response : bool = True):
+        self.tsp              = tsp
+        self.event_tuple      = event_tuple
+        self.expects_response = expects_response
+
+    def __lt__(self, other : "TimedTuple") -> bool:
+        return self.tsp < other.tsp

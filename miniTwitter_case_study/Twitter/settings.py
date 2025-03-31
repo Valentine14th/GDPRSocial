@@ -115,3 +115,10 @@ HAYSTACK_CONNECTIONS = {
         
     },
 }
+
+# Enforcement
+
+INSTRLIB_EXE = "/home/franz/WhyEnf/whymon/bin/lifeboat.exe"
+INSTRLIB_FORMULA = "examples/gdpr.mfotl"
+INSTRLIB_SIG = "examples/gdpr.sig"
+INSTRLIB_LOG = "log"

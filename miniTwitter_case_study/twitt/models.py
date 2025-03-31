@@ -10,12 +10,27 @@ from instrlib.django.orm import InstrumentORM
 
 from twitt.enforcer import logger
 
+def info_user(user):
+	try:
+		return str(user)
+	except:
+		return ""
+
 User = InstrumentORM(
 	logger, 
-	{"User.first_name", "User.last_name", "User.is_staff", "User.email", "User.save", "User.last_login"}
+	{"User.first_name", "User.last_name", "User.is_staff", "User.email", "User.save", "User.last_login"},
+	info = info_user, events = {'read', 'write'}
 )(BaseUser)
 
-@InstrumentORM(logger, {"Follow.follower", "Follow.following", "Follow.date", "Follow"})
+def info_follow(follow):
+	try:
+		return str(object.__getattribute__(follow, 'follower'))
+	except:
+		return ""
+
+@InstrumentORM(logger, 
+			   {"Follow.follower", "Follow.following", "Follow.date", "Follow"}, 
+			   info = info_follow, events = {'read', 'write'})
 class Follow(CommonInfo):
 	"""
 	Define Follow model which will hold list of follower and following
@@ -28,7 +43,15 @@ class Follow(CommonInfo):
 	class Meta:
 		unique_together = ('follower', 'following')
 
-@InstrumentORM(logger, {"Twit.content", "Twit.posted_on", "Twit.updated_on", "Twit.author", "Twit.save"})
+def info_twit(twit):
+	try:
+		return str(object.__getattribute__(twit, 'author'))
+	except:	
+		return ""
+
+@InstrumentORM(logger, 
+			   {"Twit.content", "Twit.posted_on", "Twit.updated_on", "Twit.author", "Twit.save"},
+			   info = info_twit, events = {'read', 'write'})
 class Twit(CommonInfo):
 	"""
 	Twit model which holds twit data

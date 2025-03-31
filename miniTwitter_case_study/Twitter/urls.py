@@ -40,4 +40,4 @@ to_instrument = {
     "twitt.views.SetCookieConsentView"
 }
 
-urlpatterns = InstrumentURL(logger, to_instrument)(urlpatterns)
+urlpatterns = InstrumentURL(logger, to_instrument, events = {'input'})(urlpatterns)

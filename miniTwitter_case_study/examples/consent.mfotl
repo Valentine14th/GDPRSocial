@@ -1,1 +1,0 @@
-□ (∀caller. ∀field. ∀id. read("Twit", field, id, caller, "marketing") → ⧫ (input("SetCookieConsentView", "accept", "true", caller, "service")))

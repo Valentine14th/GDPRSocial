@@ -1,16 +1,15 @@
-
 import threading
-from instrlib.event_to_func import max_element, graph_sup, graph_cau
-from instrlib.enforcerRW import *
-from instrlib.global_vars import globals
+
+from instrlib.event import Event
+from instrlib.handler_graph import max_element
+from instrlib.logger import Logger
+
 import time 
 
 class Instrument:
-    def __init__(self, logger, supr_events = None, cause_events = None):
-        self.mp = logger.mapping
+
+    def __init__(self, logger : Logger):
         self.logger = logger
-        self.supr_events = [] if supr_events is None else supr_events
-        self.cause_events = [] if cause_events is None else supr_events
 
     def __call__(self, target):
         if isinstance(target, type):
@@ -26,14 +25,17 @@ class Instrument:
         """
         def instr(x):
             if callable(x):
-                f = self.mp[(qualname,x.__name__)]
-                return self.decorate_function(x, f, target,  x.__name__)
+                f = self.logger.mp[(qualname,x.__name__)]
+                if hasattr(x, '__self__') and x.__self__ is target: # classmethod
+                    return self.decorate_classmethod(x, f, target, x.__name__)
+                else:
+                    return self.decorate_function(x, f, target, x.__name__)
             elif isinstance(x, property):
                 return self.decorate_property(x, target,  x.fget.__name__)
             return x
         
         for expr in dir(target):
-            if (target.__qualname__, expr) not in self.mp:
+            if (target.__qualname__, expr) not in self.logger.mp:
                 continue
             x = getattr(target, expr)
             if not hasattr(target, '_is_decorated'):
@@ -43,42 +45,52 @@ class Instrument:
                
         for attr_name, attr_value in target.__dict__.items():
             if isinstance(attr_value, type): #decoration of subclasses
-                decorated_cls = Instrument(self.logger, self.supr_events, self.cause_events)(attr_value)
+                decorated_cls = Instrument(self.logger)(attr_value)
                 setattr(target, attr_name, decorated_cls)
         
         return target
     
-    def decorate_function(self, x, f, target, qualname):
+    def decorate_classmethod(self, x, f, target, qualname : str):
+        def wrapper(*args, **kwargs):
+            events = f(*args, **kwargs)
+            cau_flag, sup_flag, cau_events, sup_events = self.check_round_trip_time(events, qualname, 1,  target.__qualname__, False, *args, **kwargs)
+            if cau_flag:
+                return self.invoke_handler(self.logger.mp.cau_graph, cau_events, self.logger.cau_enc, self.logger.mp.cau_event_map, x(*args, **kwargs))
+            if sup_flag:
+                return self.invoke_handler(self.logger.mp.sup_graph, sup_events, self.logger.sup_enc, self.logger.mp.sup_event_map, x(*args, **kwargs))
+            return x(*args, **kwargs)
+        return wrapper
+    
+    def decorate_function(self, x, f, target, qualname : str):
         def wrapper(inst, *args, **kwargs):
             events = f(*args, **kwargs)
-            cause_flag, supr_flag, cause_events, supr_events = self.check_round_trip_time(events, qualname, 1,  target.__qualname__, False, *args, **kwargs)
-            if cause_flag:
-                return self.invoke_handler(graph_cau, cause_events, self.logger.cause_enc, globals.cause_event_map, x(inst, *args, **kwargs))
-            if supr_flag:
-                return self.invoke_handler(graph_sup, supr_events, self.logger.supr_enc, globals.supr_event_map, x(inst, *args, **kwargs))
+            cau_flag, sup_flag, cau_events, sup_events = self.check_round_trip_time(events, qualname, 1,  target.__qualname__, False, *args, **kwargs)
+            if cau_flag:
+                return self.invoke_handler(self.logger.mp.cau_graph, cau_events, self.logger.cau_enc, self.logger.mp.cau_event_map, x(inst, *args, **kwargs))
+            if sup_flag:
+                return self.invoke_handler(self.logger.mp.sup_graph, sup_events, self.logger.sup_enc, self.logger.mp.sup_event_map, x(inst, *args, **kwargs))
             return x(inst, *args, **kwargs)
         return wrapper
     
-    def decorate_property(self, x, target, qualname):
+    def decorate_property(self, x, target, qualname : str):
         def getter_wrapper(*args, **kwargs):
-            f = self.mp[target.__qualname__, qualname, 'read']
+            f = self.logger.mp[target.__qualname__, qualname, 'read']
             events = f(*args, **kwargs)
-            cause_flag, supr_flag, cause_events, supr_events = self.check_round_trip_time(events, qualname, 1,target.__qualname__, False, *args, **kwargs)
+            self.check_round_trip_time(events, qualname, 1,target.__qualname__, False, *args, **kwargs)
             return x.fget(*args, **kwargs)
         def setter_wrapper(*args, **kwargs):
-            f = self.mp[target.__qualname__, qualname, 'write']
+            f = self.logger.mp[target.__qualname__, qualname, 'write']
             events = f(*args, **kwargs)
-            cause_flag, supr_flag, cause_events, supr_events = self.check_round_trip_time(events, qualname, 1, target.__qualname__, False, *args, **kwargs)
+            self.check_round_trip_time(events, qualname, 1, target.__qualname__, False, *args, **kwargs)
             return x.fset(*args, **kwargs)
         def delete_wrapper(*args, **kwargs):
-            f = self.mp[target.__qualname__, qualname, 'delete']
+            f = self.logger.mp[target.__qualname__, qualname, 'delete']
             events = f(*args, **kwargs)
-            print('event deleter:', f(*args, **kwargs))
-            cause_flag, supr_flag, cause_events, supr_events = self.check_round_trip_time(events, qualname, 1, target.__qualname__, False,*args, **kwargs)
+            self.check_round_trip_time(events, qualname, 1, target.__qualname__, False,*args, **kwargs)
             return x.fdel(*args, **kwargs)
         return property(fget=getter_wrapper, fset=setter_wrapper, fdel=delete_wrapper)
    
-    def overwrite_getattribute(self, instr, cls):
+    def overwrite_getattribute(self, instr : "Instrument", cls):
         def custom_getattribute(self, name):
             if name.startswith('_'):
                 return object.__getattribute__(self, name)
@@ -88,11 +100,11 @@ class Instrument:
                     # print(f"Custom __getattribute__ called for attribute '{name}'")
                     f = instr.logger.mapping[(qualname, name, 'read')]
                     events = f(qualname, name)
-                    cause_flag, supr_flag, cause_events, supr_events = instr.check_round_trip_time_attr(instr, events, 'read', name, 1)
+                    instr.check_round_trip_time_attr(instr, events, qualname, name, 1)
             return object.__getattribute__(self, name)
         cls.__getattribute__ = custom_getattribute
               
-    def overwrite_setattribute(self, instr, cls):
+    def overwrite_setattribute(self, instr : "Instrument", cls):
         def custom_setattribute(self, name, val):
             if name.startswith('_') :
                 return object.__setattr__(self, name, val) 
@@ -102,31 +114,31 @@ class Instrument:
                     # print(f"Custom __setattribute__ called for attribute '{name}'")
                     f = instr.logger.mapping[(qualname, name, 'write')]
                     events = f(qualname, name)
-                    cause_flag, supr_flag, cause_events, supr_events = instr.check_round_trip_time_attr(self, events, qualname, name, 1, val)
+                    instr.check_round_trip_time_attr(self, events, qualname, name, 1, val)
             return object.__setattr__(self, name, val)              
         cls.__setattr__ = custom_setattribute
     
-    def check_round_trip_time(self, events, qualname, eps, cls_name, flag_q = False, *args, **kwargs):
+    def check_round_trip_time(self, events : list[Event], qualname : str, eps : float, cls_name : str, flag_q : bool = False, *args, **kwargs):
         start = time.time()
         event = threading.Event()
-        cause_flag, supr_flag, cause_events, supr_events = self.logger.log(events, qualname, event, flag_q)
+        res = self.logger.log(events, event, flag_q)
         event.wait()
         end = time.time()
-        print(f"time passed {end-start} for func {qualname}, current time {time.time()}" )
+        print(f"Calling function {cls_name}.{qualname} took {int((end-start)*1000)} ms" )
         if (end-start > eps):
-            print(f"consider increasing the time unit, thr roundtrip time is more than {eps} currently")
-        return cause_flag, supr_flag, cause_events, supr_events
+            print(f"Consider increasing the time unit as the roundtrip time is more than {eps}", flush=True)
+        return res
     
-    def check_round_trip_time_attr(self, instr, events, event_name, cls_name, eps, val=(), flag_q = False):
+    def check_round_trip_time_attr(self, instr : "Instrument", events : list[Event], cls_name : str, attr_name : str, eps : float, val=(), flag_q : bool = False):
         start = time.time()
         event = threading.Event()
-        cause_flag, supr_flag, cause_events, supr_events = instr.logger.log(events, event_name, event, flag_q)
+        res = instr.logger.log(events, event, flag_q)
         event.wait()
         end = time.time()
-        print(f"time passed {end-start}for attr {cls_name} with start {start}, current time {time.time()}" )
+        print(f"Calling attribute {cls_name}.{attr_name} took {int((end-start)*1000)} ms" )
         if (end-start > eps):
-            print(f"consider increasing the time unit, the roundtrip time is more than {eps} currently")
-        return cause_flag, supr_flag, cause_events, supr_events
+            print(f"Consider increasing the time unit as the roundtrip time is more than {eps} s", flush=True)
+        return res
     
     def invoke_handler(self, graph, event_names, event_args, mp, orig, *args, **kwargs):
         max = max_element(graph, event_names)
@@ -142,7 +154,7 @@ class Instrument:
     TODO: integrate with rest of system
     """
     def check_func_top_level(self, events, cls_name, func_name, *args, **kwargs):
-        cause_flag, supr_flag, cause_events, supr_events = self.check_round_trip_time(events, cls_name, 1, True, *args, **kwargs)
-        return not cause_flag and not supr_flag
+        cau_flag, sup_flag, cau_events, sup_events = self.check_round_trip_time(events, cls_name, 1, True, *args, **kwargs)
+        return not cau_flag and not sup_flag
 
         

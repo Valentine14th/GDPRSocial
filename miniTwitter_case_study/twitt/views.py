@@ -4,7 +4,6 @@ from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404
 from django.template.response import TemplateResponse
 from django.utils.decorators import method_decorator
-from django.utils.timezone import now
 from django.views import View
 from django.views.generic import TemplateView, CreateView, FormView, UpdateView
 
@@ -38,7 +37,7 @@ class HomeView(LoginRequiredMixin, TemplateView):
 		keyword = "GDPR"
 		#if self.check_cookie_status():
 		if True:
-			for user_twit in Twit.objects.filter(author=self.request.user).order_by('-posted_on')[:50]:
+			for user_twit in Twit.filter_check(Twit.objects.filter(author=self.request.user).order_by('-posted_on')[:10]):
 				if user_twit.content and keyword.lower() in user_twit.content.lower():
 					return ("<p>GDPR compliance is important. "
 							"Check out the latest <a target=\"_blank\" "
@@ -53,7 +52,7 @@ class HomeView(LoginRequiredMixin, TemplateView):
 
 		followed_users = list(Follow.objects.filter(follower=self.request.user).values_list('following', flat=True))
 		followed_users.append(self.request.user)
-		twits = Twit.objects.filter(author__in=followed_users).order_by('-posted_on')[:50]
+		twits = Twit.filter_check(Twit.objects.filter(author__in=followed_users).order_by('-posted_on')[:10])
 		
 		return {'title'           : 'Your Minitwit home', 
 		        'twits'           : twits, 

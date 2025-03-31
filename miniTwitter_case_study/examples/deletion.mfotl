@@ -1,1 +1,0 @@
-□ (∀value. ∀caller. input("delete_twit", "pk", value, caller) → ◊[0,1] (delete(value, caller, "user")))
