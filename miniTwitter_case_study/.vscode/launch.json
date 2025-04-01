@@ -11,10 +11,6 @@
             "args": [
                 "runserver",
                 "--noreload",
-                "-exe=/home/franz/WhyEnf/whymon/bin/lifeboat.exe",
-                "-sig=${workspaceFolder}/examples/example_sig.sig",
-                "-formula=${workspaceFolder}/examples/consent.mfotl",
-                "-log=log",
             ],
             "django": true,
             "autoStartBrowser": false,

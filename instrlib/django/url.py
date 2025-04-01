@@ -99,7 +99,7 @@ class InstrumentURL(Instrument):
                     raise Exception("only request objects are allowed")
                 # print(f"Class-based view dispatch method called for {self.__class__.__name__}")
                 response = view_dispatch(self, request, *args, **kwargs)
-                res = instr.generate_input(self.__class__.__name__, 'input', self, request, **kwargs)
+                _ = instr.generate_input(self.__class__.__name__, 'input', self, request, **kwargs)
                 response = instr.generate_output(self.__class__.__name__, response, request, *args, **kwargs)
                 response = response.get_response(request) if isinstance(response, Wrapped_Http_Reponse) else response
                 return response

@@ -41,6 +41,7 @@ class InstrumentORM(Instrument):
             events = f(target, qualname, str(inst))
             cau_flag, sup_flag, cau_events, sup_events = self.check_round_trip_time( events, qualname, 1, target.__qualname__, False, *args, **kwargs)
             if qualname == 'save':
+                setattr(inst, '_read_ok', False)
                 field_names = kwargs['update_fields'] if 'update_fields' in kwargs.keys() else inst._meta.fields
                 for field_name in field_names:
                     field_value = getattr(inst, field_name) if isinstance(field_name, str) else object.__getattribute__(inst, field_name.name)
@@ -106,7 +107,30 @@ class InstrumentORM(Instrument):
                 return [obj for obj in objects if obj.pk not in bad_pks]
             else:
                 return objects
+        @classmethod
+        def object_check(cls, obj):
+            setattr(obj, '_read_ok', True)
+            events = []
+            for name in names_to_check:
+                f = instr.logger.mp[(qualname, name, 'read')]
+                obj_str = str(object.__getattribute__(obj, 'pk'))
+                events += f(qualname, name, obj_str, instr.info(obj))
+            cau_flag, sup_flag, cau_events, sup_events = instr.check_round_trip_time_attr(instr, events, qualname, name, 1)
+            if cau_flag:
+                instr.invoke_handler(
+                    instr.logger.enforcer.mp.cau_graph, 
+                    cau_events, 
+                    instr.logger.cau_enc, 
+                    instr.logger.enforcer.mp.cau_event_map, 
+                    object.__getattribute__(self, 'object_check'))
+            if sup_flag:
+                # Can only have suppressed 'read' events; find out which items need to be removed
+                assert('read' in instr.logger.sup_enc)
+                return None
+            else:
+                return obj
         cls.filter_check = filter_check
+        cls.object_check = object_check
     
     """
     overwrites __getattribute__ method
