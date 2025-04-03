@@ -1,5 +1,6 @@
 from queue import Queue
 import threading
+from typing import Tuple, List, Set, Union, Dict
 
 from instrlib.enforcer import Enforcer
 from instrlib.event import *
@@ -17,10 +18,10 @@ class Logger:
         for _, event in self.mp.mapping.items():            
             if event.name not in schema.mapping:
                 Exception(f"Event {event} is not defined in the schema.") 
-        self.sup_events : set[str]                         = set() #used to store suppressed event names 
-        self.cau_events : set[str]                         = set() #used to store caused event names
-        self.sup_enc    : dict[str, list[tuple[Any, ...]]] = {}    #used to store suppression cmds returned by the enforcer
-        self.cau_enc    : dict[str, list[tuple[Any, ...]]] = {}    #used to store causation cmds returned by the enforcer
+        self.sup_events : Set[str]                         = set() #used to store suppressed event names 
+        self.cau_events : Set[str]                         = set() #used to store caused event names
+        self.sup_enc    : Dict[str, List[Tuple[Any, ...]]] = {}    #used to store suppression cmds returned by the enforcer
+        self.cau_enc    : Dict[str, List[Tuple[Any, ...]]] = {}    #used to store causation cmds returned by the enforcer
         self.proc                                          = self.enforcer.ocaml_proc
         self.write_prio                                    = self.enforcer.write_prio #priority queue
         self.timer                                         = self.enforcer.timer
@@ -37,7 +38,7 @@ class Logger:
     cau_flag, sup_flag : if causation or suppression was triggered 
     cau_events, sup_events: the event names of the triggered events (args stored in self.sup_enc/self.cau_enc)
     """
-    def log(self, events : list[Event], event : threading.Event, flag_q : bool) -> None | tuple[bool, bool, set[str], set[str]]:
+    def log(self, events : List[Event], event : threading.Event, flag_q : bool) -> Union[None, Tuple[bool, bool, Set[str], Set[str]]]:
         self.check_type(events)
         all_events = ' '.join(map(str, events))        
         cau_flag = False
@@ -54,7 +55,7 @@ class Logger:
         event.set()
         return cau_flag, sup_flag, self.cau_events, self.sup_events
     
-    def get_command(self, cau_flag : bool, sup_flag : bool, singleQueue : Queue) -> tuple[bool, bool]:
+    def get_command(self, cau_flag : bool, sup_flag : bool, singleQueue : Queue) -> Tuple[bool, bool]:
         while not singleQueue.empty():
             stms = singleQueue.get()
             while not stms.empty():
@@ -71,11 +72,11 @@ class Logger:
                     self.parse_event(name, args, 'Suppress')
         return cau_flag, sup_flag
 
-    def parse_args(self, name : str, args : tuple[str, ...]) -> tuple[Any, ...]:
+    def parse_args(self, name : str, args : Tuple[str, ...]) -> Tuple[Any, ...]:
         if name not in self.schema: 
             raise Exception(f'the event {name} is not defined in the schema')
         schema_types = self.schema.get_types(name)
-        new_args : list[Any] = []
+        new_args : List[Any] = []
         for arg_idx, (arg, arg_type) in enumerate(zip(args, schema_types)):
             if arg_type is str:
                 new_args.append(arg)
@@ -87,7 +88,7 @@ class Logger:
                 raise Exception(f'Type mismatch for event {name}. Expected {arg_type} for arg {arg_idx}, got {type(arg)}.')
         return tuple(new_args)
 
-    def parse_event(self, name : str, args : tuple[str, ...], cmd : str) -> None:
+    def parse_event(self, name : str, args : Tuple[str, ...], cmd : str) -> None:
         args_tuple = self.parse_args(name, args)
         if cmd == 'Suppress':
             if name in self.mp.sup_event_map:
@@ -112,7 +113,7 @@ class Logger:
     check for each event that the event is defined through the schema and 
     has the same numer and type as defined in the schema 
     """
-    def check_type(self, events : list[Event]):
+    def check_type(self, events : List[Event]):
          for idx, event in enumerate(events):
             # print('current event', event)
             if event.name not in self.schema: 

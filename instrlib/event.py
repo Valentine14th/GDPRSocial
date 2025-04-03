@@ -1,7 +1,7 @@
 """
 An event consists of a name and some potential arguments
 """
-from typing import Any, Callable
+from typing import Any, Callable, List, Tuple
 
 from instrlib.middleware import _thread_locals
 
@@ -9,7 +9,7 @@ class Event:
 
     def __init__(self, name : str, *args : Any, with_purpose : bool = False):
         self.name         : str             = name
-        self.args         : tuple[Any, ...] = args
+        self.args         : Tuple[Any, ...] = args
         self.with_purpose : bool            = with_purpose
 
     def copies_with_purposes(self):
@@ -50,7 +50,7 @@ class Generic(Event):
     def __init__(self, name : str, *args : Callable[..., Any], with_purpose : bool = False):
         super().__init__(name, *args, with_purpose = with_purpose)
 
-    def __call__(self, *args : list[Any]) -> list[Event]:
+    def __call__(self, *args : List[Any]) -> List[Event]:
         list = [f(*args) for f in self.args]
         return Event(self.name, *list, with_purpose = self.with_purpose).copies_with_purposes()
                 
@@ -61,23 +61,23 @@ class Simple(Generic):
     def __init__(self, name : str, with_purpose : bool = False):
         super().__init__(name, with_purpose = with_purpose)
         
-    def __call__(self, *args : Any) -> list[Event]:
+    def __call__(self, *args : Any) -> List[Event]:
         return Event(self.name, with_purpose = self.with_purpose).copies_with_purposes()
 
 
 class Functional(Event):
 
-    def __init__(self, name : str, f : Callable[..., list[Event]], with_purpose : bool = False):
+    def __init__(self, name : str, f : Callable[..., List[Event]], with_purpose : bool = False):
         super().__init__(name, f, with_purpose = with_purpose)
     
-    def __call__(self, *args : Any, **kwargs : Any) -> list[Event]:
-        events : list[Event] = self.args[0](*args, **kwargs)
+    def __call__(self, *args : Any, **kwargs : Any) -> List[Event]:
+        events : List[Event] = self.args[0](*args, **kwargs)
         return [event_copy for event in events for event_copy in event.copies_with_purposes()]
     
 
 class TimedTuple:
 
-    def __init__(self, tsp : float, event_tuple : tuple[Any, ...], expects_response : bool = True):
+    def __init__(self, tsp : float, event_tuple : Tuple[Any, ...], expects_response : bool = True):
         self.tsp              = tsp
         self.event_tuple      = event_tuple
         self.expects_response = expects_response

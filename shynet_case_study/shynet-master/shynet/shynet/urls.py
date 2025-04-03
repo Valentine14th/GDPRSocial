@@ -17,6 +17,9 @@ from django.contrib import admin
 from django.urls import include, path
 import debug_toolbar
 
+from analytics.enforcer import logger
+from instrlib.django.url import InstrumentURL
+
 urlpatterns = [
     path("__debug__/", include(debug_toolbar.urls)),
     path("admin/", admin.site.urls),
@@ -27,3 +30,9 @@ urlpatterns = [
     path("", include(("core.urls", "core"), namespace="core")),
     path("api/v1/", include(("api.urls", "api"), namespace="api")),
 ]
+
+to_instrument = {
+    "analytics.views.ingress.ConsentView"
+}
+
+urlpatterns = InstrumentURL(logger, to_instrument, events = {'input'})(urlpatterns)

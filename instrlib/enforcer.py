@@ -7,7 +7,7 @@ from time import time, sleep
 import datetime
 import re
 import json
-from typing import Any
+from typing import Any, List, Dict, Set, Tuple, Union
 
 from instrlib.timer import Timer
 from instrlib.mapping import Mapping
@@ -16,7 +16,7 @@ from instrlib.event import TimedTuple
 
 class Enforcer(ABC):
 
-    def __init__(self, log_file : str | None = None):
+    def __init__(self, log_file : Union[str, None] = None):
         self.log_file         : str     | None = log_file
         self.ocaml_proc       : Popen   | None = None
         self.timer_thread     : Thread  | None = None
@@ -29,15 +29,15 @@ class Enforcer(ABC):
         self.read_queue       : Queue          = Queue()
         
     @abstractmethod
-    def ts_bytes(self, stm : str, tsp : float | None = None, flag_q : bool = False) -> bytes:
+    def ts_bytes(self, stm : str, tsp : Union[float, None] = None, flag_q : bool = False) -> bytes:
         pass
 
     @abstractmethod
-    def command(self) -> list[str]:
+    def command(self) -> List[str]:
         pass 
 
     @abstractmethod
-    def parse_events(self, input_string : str) -> dict[str, set[tuple[str, ...]]]:
+    def parse_events(self, input_string : str) -> Dict[str, Set[Tuple[str, ...]]]:
         pass
 
     @abstractmethod
@@ -85,7 +85,7 @@ class EnfPal(Enforcer):
         self.sig     : str = sig
         self.formula : str = formula
 
-    def ts_bytes(self, stm : str, tsp : float | None = None, flag_q : bool = False) -> bytes:
+    def ts_bytes(self, stm : str, tsp : Union[float, None] = None, flag_q : bool = False) -> bytes:
         tsp = tsp if tsp is not None else time() * 1000
         tsp2 = str(int(tsp))
         if stm == '':
@@ -103,10 +103,10 @@ class EnfPal(Enforcer):
             '-json',
         ]
     
-    def parse_events(self, input_string : str) -> dict[str, set[tuple[str, ...]]]:
+    def parse_events(self, input_string : str) -> Dict[str, Set[Tuple[str, ...]]]:
         event_pattern = r'(\w+)\(((?:[^()"]|"(?:[^"\\]|\\.)*")*)\)' #r'(\w+)\((.*?)\)'
         matches = re.findall(event_pattern, input_string)
-        event_args: dict[str, set[tuple[str, ...]]] = {}
+        event_args: Dict[str, Set[Tuple[str, ...]]] = {}
         for event_name, args in matches:
             arg_tuple = tuple(arg.strip() for arg in args.split(','))
             if event_name in event_args:
@@ -148,7 +148,7 @@ def _print(agent : str, msg : str) -> None:
 writer thread reads events from write_prio and writes statements to enforcer and read_queue
 additionally, latency statements are sent to whyenf 
 """
-def writer(enforcer : Enforcer, log_file : str | None) -> None:
+def writer(enforcer : Enforcer, log_file : Union[str, None]) -> None:
     _print("writer", "Starting")
     while True:
         stm = b''
@@ -222,13 +222,14 @@ def timer(enforcer : Enforcer, order : PriorityQueue, unit : float = 1):
     timer = enforcer.timer
     while True:
         with timer.current_time_lock:
+            if not timer.first_time:
+                timer.current_time += 1
             tsp = timer.current_time
             stm = enforcer.ts_bytes(enforcer.tick(), tsp)
             event = Event()
             _print("timer", f"tick({tsp})")
             order.put(TimedTuple(tsp, (event, Queue(), stm), expects_response = not timer.first_time))
-        timer.current_time += 1
-        timer.first_time    = False
+            timer.first_time = False
         sleep(unit)
     _print("timer", "Terminated")
 
@@ -246,7 +247,7 @@ def handle_proactive_commands(msg : str, enforcer : Enforcer):
 """
 newly spawned proactive worker thread used to proactively cause events
 """
-def spawn_proactive_thread(msg : dict[str, Any], enforcer : Enforcer) -> None:
+def spawn_proactive_thread(msg : Dict[str, Any], enforcer : Enforcer) -> None:
     _print("proactive", f"Starting newly spawned proactive thread: {msg}")
     for name, args in msg["cause"].items():
         for arg in args:

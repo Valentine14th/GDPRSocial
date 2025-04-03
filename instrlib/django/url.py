@@ -1,3 +1,4 @@
+from typing import Set, Union
 from django.http import HttpRequest
 from django.urls import URLPattern, URLResolver
 from django.template.response import TemplateResponse
@@ -14,7 +15,7 @@ from instrlib.event import Event, Functional, Generic
 
 class InstrumentURL(Instrument):
 
-    def __init__(self, logger : Logger, mapping : set[str], events : set[str] | None = None):
+    def __init__(self, logger : Logger, mapping : Set[str], events : Union[Set[str], None] = None):
         super(InstrumentURL, self).__init__(logger)
         self.mapping = mapping
         self.events = events or {'input', 'output'}

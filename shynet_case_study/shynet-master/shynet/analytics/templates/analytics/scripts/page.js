@@ -15,6 +15,7 @@ var Shynet = {
   idempotency: null,
   heartbeatTaskId: null,
   skipHeartbeat: false,
+  sessionUuid: null,
   sendHeartbeat: function () {
     try {
       if (document.hidden || Shynet.skipHeartbeat) {
@@ -30,6 +31,13 @@ var Shynet = {
       );
       xhr.setRequestHeader("Content-Type", "application/json");
       xhr.onload = function () { 
+        if (xhr.status === 200) {
+          const jsonResponse = JSON.parse(xhr.response);
+          Shynet.sessionUuid = jsonResponse.session;
+          console.log(jsonResponse.statistics);
+          if (jsonResponse.statistics === null) showBanner();
+          else closeBanner();
+        }
         Shynet.skipHeartbeat = false;
       };
       xhr.onerror = function () { 

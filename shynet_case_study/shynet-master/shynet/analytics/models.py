@@ -7,11 +7,22 @@ from django.utils.translation import gettext_lazy as _
 
 from core.models import Service, ACTIVE_USER_TIMEDELTA
 
+from instrlib.django.orm import InstrumentORM
+from .enforcer import logger
+
 
 def _default_uuid():
     return str(uuid.uuid4())
 
+def info_session(session):
+    return str(session.uuid)
 
+@InstrumentORM(logger, 
+			   {"Session.service", "Session.identifier", "Session.start_time", "Session.last_seen",
+                "Session.user_agent", "Session.browser", "Session.device", "Session.device_type", "Session.os",
+                "Session.ip", "Session.asn", "Session.country", "Session.longitude", "Session.latitude", "Session.time_zone",
+                "Session.is_bounce"}, 
+			   info = info_session, events = {'read', 'write'})
 class Session(models.Model):
     uuid = models.UUIDField(default=_default_uuid, primary_key=True)
     service = models.ForeignKey(
@@ -32,7 +43,7 @@ class Session(models.Model):
     )
 
     # Core request information
-    user_agent = models.TextField(verbose_name=_("User agent"))
+    user_agent = models.TextField(null=True, verbose_name=_("User agent"))
     browser = models.TextField(verbose_name=_("Browser"))
     device = models.TextField(verbose_name=_("Device"))
     device_type = models.CharField(
@@ -60,6 +71,9 @@ class Session(models.Model):
     is_bounce = models.BooleanField(
         default=True, db_index=True, verbose_name=_("Is bounce")
     )
+
+    # Consent
+    statistics_consent = models.BooleanField(null=True, verbose_name=_("Consent for statistics"))
 
     class Meta:
         verbose_name = _("Session")
@@ -94,7 +108,16 @@ class Session(models.Model):
             self.is_bounce = bounce
             self.save()
 
+def info_hit(hit):
+    try:
+        return str(hit.session.uuid)
+    except:
+        return ""
 
+@InstrumentORM(logger, 
+			   {"Hit.initial", "Hit.start_time", "Hit.last_seen", "Hit.heartbeats", "Hit.tracker"
+                "Hit.location", "Hit.referrer", "Hit.load_time", "Hit.service"}, 
+			   info = info_hit, events = {'read', 'write'})
 class Hit(models.Model):
     session = models.ForeignKey(
         Session, on_delete=models.CASCADE, db_index=True, verbose_name=_("Session")

@@ -8,7 +8,7 @@ from django.utils.timezone import now
 
 from instrlib.django.orm import InstrumentORM
 
-from twitt.enforcer import logger
+from .enforcer import logger
 
 def info_user(user):
 	try:

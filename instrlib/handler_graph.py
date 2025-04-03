@@ -1,12 +1,12 @@
 from collections import defaultdict, deque
-from typing import Any
+from typing import Any, Tuple, Dict, List, Set, Union
 
 """
 generate graph representation of the poset based on a dictionary
 """ 
-def generate_graph(dic : dict[str | tuple[str, ...], Any]) -> dict[tuple[str, ...], list[tuple[str, ...]]]:
-    hasse_diagram : dict[tuple[str, ...], list[tuple[str, ...]]] = defaultdict(list)
-    ranks         : dict[int,             list[set[str]]]        = defaultdict(list) 
+def generate_graph(dic : Dict[Union[str, Tuple[str, ...]], Any]) -> Dict[Tuple[str, ...], List[Tuple[str, ...]]]:
+    hasse_diagram : Dict[Tuple[str, ...], List[Tuple[str, ...]]] = defaultdict(list)
+    ranks         : Dict[int,             List[Set[str]]]        = defaultdict(list) 
 
     if dic:
         for key in dic.keys():
@@ -29,7 +29,7 @@ def generate_graph(dic : dict[str | tuple[str, ...], Any]) -> dict[tuple[str, ..
 """
 Filters out non-maximal subsets from a given dictionary of subset relations
 """
-def simplify_graph(hasse_diagram : dict[tuple[str, ...], list[tuple[str, ...]]]) -> dict[tuple[str, ...], list[tuple[str, ...]]]:
+def simplify_graph(hasse_diagram : Dict[Tuple[str, ...], List[Tuple[str, ...]]]) -> Dict[Tuple[str, ...], List[Tuple[str, ...]]]:
     maximal_subsets = defaultdict(list)
 
     for key in hasse_diagram:
@@ -44,7 +44,7 @@ def simplify_graph(hasse_diagram : dict[tuple[str, ...], list[tuple[str, ...]]])
 """
 return maximal elements of graph
 """  
-def maximal_elements(graph : dict[tuple[str, ...], list[tuple[str, ...]]]) -> set[tuple[str, ...]]:
+def maximal_elements(graph : Dict[Tuple[str, ...], List[Tuple[str, ...]]]) -> Set[Tuple[str, ...]]:
     vertices = set(graph.keys())
     vertices_with_incoming_edge = set(neighbor for neighbors in graph.values() for neighbor in neighbors)
     return vertices - vertices_with_incoming_edge
@@ -52,10 +52,10 @@ def maximal_elements(graph : dict[tuple[str, ...], list[tuple[str, ...]]]) -> se
 """
 selects handler from graph providing most coverage of the element
 """      
-def max_element(graph : dict[tuple[str, ...], list[tuple[str, ...]]], element : tuple[str, ...]) -> set[str | tuple[str, ...]]:
-    res     : set[tuple[str, ...]] = set()
-    seen    : set[tuple[str, ...]] = set()
-    res_set : set[str]             = set()
+def max_element(graph : Dict[Tuple[str, ...], List[Tuple[str, ...]]], element : Tuple[str, ...]) -> Set[Union[str, Tuple[str, ...]]]:
+    res     : Set[Tuple[str, ...]] = set()
+    seen    : Set[Tuple[str, ...]] = set()
+    res_set : Set[str]             = set()
     max_of_graph = maximal_elements(graph)
     print(f"max_element({max_of_graph})=", end='')
     list_max = deque(max_of_graph)
@@ -73,6 +73,6 @@ def max_element(graph : dict[tuple[str, ...], list[tuple[str, ...]]], element : 
         elif len(set_p & set(element)) > 0:
             for neigh in graph.get(p, []):
                 list_max.append(neigh)
-    final_res : set[str | tuple[str, ...]] = {elem[0] if len(elem) == 1 else elem for elem in res}
+    final_res : Set[str | Tuple[str, ...]] = {elem[0] if len(elem) == 1 else elem for elem in res}
     print(final_res)
     return final_res

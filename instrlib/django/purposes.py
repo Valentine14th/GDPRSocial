@@ -1,6 +1,7 @@
+from typing import Set
 from instrlib.middleware import _thread_locals
 
-def with_purposes(purposes : set[str]):
+def with_purposes(purposes : Set[str]):
     def decorator(function):
         def wrapper(*args, **kwargs):
             if hasattr(_thread_locals, 'request'):

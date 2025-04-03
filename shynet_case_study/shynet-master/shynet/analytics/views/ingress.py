@@ -10,6 +10,7 @@ from django.http import (
     HttpResponse,
     HttpResponseBadRequest,
     HttpResponseForbidden,
+    JsonResponse,
 )
 from django.shortcuts import render, reverse
 from django.utils import timezone
@@ -20,8 +21,7 @@ from ipware import get_client_ip
 
 from core.models import Service
 
-from ..tasks import ingress_request
-
+from ..tasks import ingress_request, consent_request
 
 def ingress(request, service_uuid, identifier, tracker, payload):
     time = timezone.now()
@@ -33,7 +33,7 @@ def ingress(request, service_uuid, identifier, tracker, payload):
     if gpc or dnt:
         dnt = True
 
-    ingress_request.delay(
+    return ingress_request.delay(
         service_uuid,
         tracker,
         time,
@@ -43,6 +43,13 @@ def ingress(request, service_uuid, identifier, tracker, payload):
         user_agent,
         dnt=dnt,
         identifier=identifier,
+    )
+
+
+def consent(consent_statistics, session_uuid):
+    consent_request.delay(
+        consent_statistics,
+        session_uuid
     )
 
 
@@ -106,6 +113,16 @@ class PixelView(ValidateServiceOriginsMixin, View):
         resp["Cache-Control"] = "no-cache, no-store, must-revalidate"
         resp["Access-Control-Allow-Origin"] = "*"
         return resp
+    
+
+@method_decorator(csrf_exempt, name="dispatch")
+class ConsentView(ValidateServiceOriginsMixin, View):
+    def get(self, *args, **kwargs):
+        consent(
+            self.request.GET.get("statistics", "false") == "true",
+            self.request.GET.get("session", "")
+        )
+        return JsonResponse({"ok": True})
 
 
 @method_decorator(csrf_exempt, name="dispatch")
@@ -152,16 +169,21 @@ class ScriptView(ValidateServiceOriginsMixin, View):
 
     def post(self, *args, **kwargs):
         payload = json.loads(self.request.body)
-        ingress(
+        session = ingress(
             self.request,
             self.kwargs.get("service_uuid"),
             self.kwargs.get("identifier", ""),
             "JS",
             payload,
-        )
-        return HttpResponse(
-            json.dumps({"status": "OK"}), content_type="application/json"
-        )
+        ).wait()
+        if session:
+            return HttpResponse(
+                json.dumps({"status": "ok", "session": str(session.uuid), "statistics": session.statistics_consent}), content_type="application/json"
+            )
+        else:
+            return HttpResponse(
+                json.dumps({"status": "error"}), content_type="application/json"
+            )
 
     def get_script_inject(self):
         service_uuid = self.kwargs.get("service_uuid")

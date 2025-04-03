@@ -11,6 +11,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from core.models import Service
+from instrlib.django.purposes import with_purpose
 
 from .models import Hit, Session
 
@@ -45,6 +46,7 @@ def _geoip2_lookup(ip):
 
 
 @shared_task
+@with_purpose('ingress')
 def ingress_request(
     service_uuid,
     tracker,
@@ -153,7 +155,9 @@ def ingress_request(
             session.last_seen = time
             if session.identifier == "" and identifier.strip() != "":
                 session.identifier = identifier.strip()
-            session.save()
+            session.ip = ip if service.collect_ips and not settings.BLOCK_ALL_IPS else None
+            session.user_agent = user_agent
+        session.save()
 
         # Create or update hit
         idempotency = payload.get("idempotency")
@@ -200,6 +204,23 @@ def ingress_request(
                 cache.set(
                     idempotency_path, hit.pk, timeout=settings.SESSION_MEMORY_TIMEOUT
                 )
+        
+        return session
+    except Exception as e:
+        log.exception(e)
+        print(e)
+        raise e
+
+@shared_task
+def consent_request(
+    statistics_consent,
+    session_uuid,
+):
+    try:
+        session = Session.objects.get(uuid=session_uuid)
+        session.statistics_consent = statistics_consent
+        session.save()
+        
     except Exception as e:
         log.exception(e)
         print(e)

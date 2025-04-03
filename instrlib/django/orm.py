@@ -1,4 +1,5 @@
 from threading import local
+from typing import Set, Union
 from instrlib.instrument import Instrument
 from instrlib.event import Event, Generic
 from instrlib.mapping import Mapping
@@ -12,7 +13,7 @@ from instrlib.django.schemas import orm_schema
 
 class InstrumentORM(Instrument):
     
-    def __init__(self, logger : Logger, mapping : set[str], info = None, events : set[str] | None = None):
+    def __init__(self, logger : Logger, mapping : Set[str], info = None, events : Union[Set[str], None] = None):
         self.target = None
         super(InstrumentORM, self).__init__(logger)
         self.mapping = mapping
@@ -38,41 +39,57 @@ class InstrumentORM(Instrument):
     """
     def decorate_function(self, x, f, target, qualname):
         def wrapper(inst, *args, **kwargs):
-            events = f(target, qualname, str(inst))
-            cau_flag, sup_flag, cau_events, sup_events = self.check_round_trip_time( events, qualname, 1, target.__qualname__, False, *args, **kwargs)
             if qualname == 'save':
+                class_name = inst.__class__.__name__
                 setattr(inst, '_read_ok', False)
                 field_names = kwargs['update_fields'] if 'update_fields' in kwargs.keys() else inst._meta.fields
                 for field_name in field_names:
                     field_value = getattr(inst, field_name) if isinstance(field_name, str) else object.__getattribute__(inst, field_name.name)
                     field_name = field_name if isinstance(field_name, str) else field_name.name
-                    if (inst.__class__.__name__, field_name, 'write') in self.logger.mp:
-                        event = Event('write', 
-                                      inst.__class__.__name__, 
-                                      field_name, 
-                                      str(inst), 
-                                      str(CommonInfo.get_current_user()), 
-                                      self.info(inst), 
-                                      str(field_value),
-                                      with_purpose = True).copies_with_purposes()
-                        cau_flag, sup_flag, cau_events, sup_events = self.check_round_trip_time_attr(self, event, 'write', field_name, 1)
+                    if (class_name, field_name, 'write') in self.logger.mp:
+                        # write(cls: string, field: string, id: string, caller: string, value: string, owner: string, purpose: string)-
+                        f = self.logger.mp[(class_name, field_name, 'write')]
+                        inst_str = str(object.__getattribute__(inst, 'pk'))
+                        events = f(class_name, field_name, inst_str, self.info(inst), field_value)
+                        cau_flag, sup_flag, cau_events, sup_events = self.check_round_trip_time_attr(self, events, 'write', field_name, 1)
+                        if cau_flag:
+                            self.invoke_handler(
+                                self.logger.enforcer.mp.cau_graph, 
+                                cau_events, 
+                                self.logger.cau_enc, 
+                                self.logger.enforcer.mp.cau_event_map, 
+                                x(inst, *args, **kwargs), *args, **kwargs)
                         if sup_flag:
-                            print(f"Suppression for save method detected, rollback/deletion of transaction needed")
-            if cau_flag:
-                self.invoke_handler(
-                    self.logger.enforcer.mp.cau_graph, 
-                    cau_events, 
-                    self.logger.cause_enc, 
-                    self.logger.enforcer.mp.cau_event_map, 
-                    x(inst, *args, **kwargs), *args, **kwargs)
-            if sup_flag:
-                return self.invoke_handler(
-                    self.logger.enforcer.mp.sup_graph, 
-                    sup_events, 
-                    self.logger.supr_enc, 
-                    self.logger.enforcer.mp.sup_event_map, 
-                    x(inst, *args, **kwargs), *args, **kwargs)
-            return x(inst, *args, **kwargs)
+                            # Can only have suppressed 'write' events; find out which items need to be removed
+                            assert('write' in self.logger.sup_enc)
+                            bad_fields = {t[1]: t for t in self.logger.sup_enc['write']}
+                            for field, sup_event in bad_fields.items():
+                                value = self.invoke_handler(
+                                    self.logger.enforcer.mp.sup_graph, 
+                                    [sup_event],
+                                    self.logger.sup_enc, 
+                                    self.logger.enforcer.mp.sup_event_map, 
+                                    object.__getattribute__(inst, field), *args, **kwargs)
+                                object.__setattr__(inst, field, value)
+                return x(inst, *args, **kwargs)
+            else:
+                events = f(target, qualname, str(inst))
+                cau_flag, sup_flag, cau_events, sup_events = self.check_round_trip_time( events, qualname, 1, target.__qualname__, False, *args, **kwargs)
+                if cau_flag:
+                    self.invoke_handler(
+                        self.logger.enforcer.mp.cau_graph, 
+                        cau_events, 
+                        self.logger.cau_enc, 
+                        self.logger.enforcer.mp.cau_event_map, 
+                        x(inst, *args, **kwargs), *args, **kwargs)
+                if sup_flag:
+                    return self.invoke_handler(
+                        self.logger.enforcer.mp.sup_graph, 
+                        sup_events, 
+                        self.logger.sup_enc, 
+                        self.logger.enforcer.mp.sup_event_map, 
+                        x(inst, *args, **kwargs), *args, **kwargs)
+                return x(inst, *args, **kwargs)
         return wrapper
     
     """
@@ -80,7 +97,7 @@ class InstrumentORM(Instrument):
     """
     def add_filter_check(self, instr, cls):
         qualname = cls.__qualname__
-        names_to_check = [name for (qname, name, event) in instr.logger.mp if qname == qualname and event == 'read']
+        names_to_check = [t[1] for t in instr.logger.mp if len(t) == 3 and t[0] == qualname and t[2] == 'read']
         @classmethod
         def filter_check(cls, queryset):
             objects = list(queryset)
@@ -175,7 +192,6 @@ class InstrumentORM(Instrument):
         if not hasattr(cls, "_instrumented"):
             print(f"Instrumenting class {cls.__qualname__}" )
             for expr in (dir(cls)):
-                qualname = cls.__qualname__
                 key = (cls.__qualname__, expr)
                 x = getattr(cls, expr)
                 if expr == '__init__':
@@ -192,18 +208,21 @@ class InstrumentORM(Instrument):
                                 with_purpose = True,
                             )
                         )
-                    if 'delete' in self.events:
-                        mapping.populate(
-                            key, 
-                            Generic(
-                                'delete', 
-                                lambda *l, **kw: str(l[0]),  
-                                lambda *l, **kw: str(l[2]), 
-                                lambda *l, **kw: CommonInfo.get_current_user(),
-                                lambda *l, **kw: self.info(l[0]),
-                                with_purpose = True,
-                            )
-                        )
+                    #if 'delete' in self.events:
+                    #    mapping.populate(
+                    #        key, 
+                    #        Generic(
+                    #            'delete', 
+                    #            lambda *l, **kw: str(l[0]),  
+                    #            lambda *l, **kw: str(l[2]), 
+                    #            lambda *l, **kw: CommonInfo.get_current_user(),
+                    #            lambda *l, **kw: self.info(l[0]),
+                    #            with_purpose = True,
+                    #        )
+                    #    )   
+                elif expr == 'save':
+                    if 'write' in self.events:
+                        mapping.populate(key, None)
                 else:
                     if expr.startswith("__"):
                         continue
@@ -217,7 +236,7 @@ class InstrumentORM(Instrument):
                                     'execute', 
                                     lambda *l, **kw: l[0].__qualname__, 
                                     lambda *l, **kw: str(l[1]),
-                                    lambda *l, **kw: str(l[2]), 
+                                    lambda *l, **kw: str(l[0].pk), 
                                     lambda *l, **kw: str(CommonInfo.get_current_user()),
                                     lambda *l, **kw: self.info(l[0]),
                                     with_purpose = True,
@@ -227,30 +246,33 @@ class InstrumentORM(Instrument):
                         key_r = (cls.__qualname__, expr, 'read')
                         key_w = (cls.__qualname__, expr, 'write')
                         if 'read' in self.events:
+                            # l = (qualname, name, self_str, instr.info(self))
+                            # read(cls: string, field: string, id: string, caller: string, owner: string, purpose: string)-
                             mapping.populate(
                                 key_r, 
                                 Generic(
                                     'read', 
-                                    lambda *l, **kw: str(l[0]), 
-                                    lambda *l, **kw: str(l[1]), 
+                                    lambda *l, **kw: l[0], 
+                                    lambda *l, **kw: l[1], 
                                     lambda *l, **kw: str(l[2]),
                                     lambda *l, **kw: str(CommonInfo.get_current_user()),
-                                    lambda *l, **kw: l[3],
+                                    lambda *l, **kw: str(l[3]),
                                     with_purpose = True,
                                 )
                             )
-                        # l[2] clsname, l[3] attr name, l[1] instance self, l[4] value
                         if 'write' in self.events:
+                            # l = (qualname, name, self_str, instr.info(self), value)
+                            # write(cls: string, field: string, id: string, caller: string, value: string, owner: string, purpose: string)-
                             mapping.populate(
                                 key_w, 
                                 Generic(
                                     'write', 
-                                    lambda *l, **kw: str(l[0]), 
-                                    lambda *l, **kw: str(l[1]), 
+                                    lambda *l, **kw: l[0], 
+                                    lambda *l, **kw: l[1], 
                                     lambda *l, **kw: str(l[2]), 
                                     lambda *l, **kw: str(CommonInfo.get_current_user()),  
-                                    lambda *l, **kw: l[3],
-                                    lambda *l, **kw: self.info(l[0]),
+                                    lambda *l, **kw: str(l[4]),
+                                    lambda *l, **kw: str(l[3]),
                                     with_purpose = True,
                                 )
                             )

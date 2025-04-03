@@ -80,6 +80,7 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "debug_toolbar.middleware.DebugToolbarMiddleware",
+    "instrlib.middleware.RequestMiddleware",
 ]
 
 ROOT_URLCONF = "shynet.urls"
@@ -344,7 +345,7 @@ USE_RELATIVE_MAX_IN_BAR_VISUALIZATION = (
 )
 
 CORS_ALLOW_ALL_ORIGINS = True
-CORS_ALLOW_METHODS = ["GET", "OPTIONS"]
+CORS_ALLOW_METHODS = ["GET", "POST", "OPTIONS"]
 SECURE_SSL_REDIRECT = False
 SECURE_HSTS_SECONDS = 0
 SECURE_HSTS_INCLUDE_SUBDOMAINS = False
@@ -367,3 +368,10 @@ IPWARE_META_PRECEDENCE_ORDER = (
     'HTTP_VIA',
     'REMOTE_ADDR',
 )
+
+# Enforcement
+
+INSTRLIB_EXE = "/home/franz/WhyEnf/whymon/bin/lifeboat.exe"
+INSTRLIB_FORMULA = "examples/gdpr.mfotl"
+INSTRLIB_SIG = "examples/gdpr.sig"
+INSTRLIB_LOG = "log"
