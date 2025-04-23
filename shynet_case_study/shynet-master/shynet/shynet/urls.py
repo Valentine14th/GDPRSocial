@@ -32,7 +32,12 @@ urlpatterns = [
 ]
 
 to_instrument = {
-    "analytics.views.ingress.ConsentView"
+    "analytics.views.ingress.ConsentView",
 }
 
-urlpatterns = InstrumentURL(logger, to_instrument, events = {'input'})(urlpatterns)
+bypass = {
+    "ServiceView",
+    "ServiceSessionView"
+}
+
+urlpatterns = InstrumentURL(logger, to_instrument, events = {'input'}, bypass = bypass)(urlpatterns)

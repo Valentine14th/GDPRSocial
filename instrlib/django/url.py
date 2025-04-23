@@ -105,7 +105,10 @@ class InstrumentURL(Instrument):
                     raise Exception("only request objects are allowed")
                 # print(f"Class-based view dispatch method called for {self.__class__.__name__}")
                 res = self.generate_input(obj.__class__.__name__, 'input', obj, request, **kwargs)
-                response = with_purpose('bypass')(view_dispatch)(obj, request, *args, **kwargs)
+                if qualname in self.bypass:
+                    response = with_purpose('bypass')(view_dispatch)(obj, request, *args, **kwargs)
+                else:
+                    response = view_dispatch(obj, request, *args, **kwargs)
                 response = self.generate_output(obj.__class__.__name__, response, request, *args, **kwargs)
                 response = response.get_response(request) if isinstance(response, Wrapped_Http_Reponse) else response
                 if isinstance(response, TemplateResponse):
@@ -125,7 +128,10 @@ class InstrumentURL(Instrument):
             if not isinstance(request, HttpRequest):
                 raise Exception("only request object are allowed")
             res = self.generate_input(qualname, 'input', view, request, **kwargs)
-            response = with_purpose('bypass')(view)(request, *args, **kwargs)
+            if qualname in self.bypass:
+                response = with_purpose('bypass')(view)(request, *args, **kwargs)
+            else:
+                response = view(request, *args, **kwargs)
             response = self.generate_output(qualname, response, request, *args, **kwargs)
             response = response.get_response(request) if isinstance(response, Wrapped_Http_Reponse) else response
             if isinstance(response, TemplateResponse):

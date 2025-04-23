@@ -16,6 +16,7 @@ from rules.contrib.views import PermissionRequiredMixin
 
 from analytics.models import Session, Hit
 from core.models import Service, _default_api_token, RESULTS_LIMIT
+from instrlib.django.purposes import with_purpose
 
 from .forms import ServiceForm
 from .mixins import DateRangeMixin
@@ -74,7 +75,6 @@ class ServiceView(
             start_time__gt=self.get_start_date(),
         ).order_by("-start_time")[:10]
         return data
-
 
 class ServiceUpdateView(
     LoginRequiredMixin, PermissionRequiredMixin, SuccessMessageMixin, UpdateView
