@@ -26,6 +26,12 @@ class Logger:
         self.write_prio                                    = self.enforcer.write_prio #priority queue
         self.timer                                         = self.enforcer.timer
 
+    def _reset(self):
+        self.sup_events = set()
+        self.cau_events = set()
+        self.sup_enc    = {}
+        self.cau_enc    = {}
+
     def extend_mapping(self, mp : Mapping) -> None:
         self.mp          = self.mp | mp
         self.enforcer.mp = self.mp
@@ -56,6 +62,7 @@ class Logger:
         return cau_flag, sup_flag, self.cau_events, self.sup_events
     
     def get_command(self, cau_flag : bool, sup_flag : bool, singleQueue : Queue) -> Tuple[bool, bool]:
+        self._reset()
         while not singleQueue.empty():
             stms = singleQueue.get()
             while not stms.empty():

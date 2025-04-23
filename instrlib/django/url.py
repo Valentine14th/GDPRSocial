@@ -6,6 +6,7 @@ from collections.abc import Iterable
 import uuid
 
 from instrlib.django.custom_http import Wrapped_Http_Reponse, Wrapped_Http_Response_Redirect
+from instrlib.django.purposes import with_purpose
 from instrlib.handler_graph import max_element
 from instrlib.mapping import Mapping
 from instrlib.instrument import Instrument
@@ -15,10 +16,11 @@ from instrlib.event import Event, Functional, Generic
 
 class InstrumentURL(Instrument):
 
-    def __init__(self, logger : Logger, mapping : Set[str], events : Union[Set[str], None] = None):
+    def __init__(self, logger : Logger, mapping : Set[str], events : Union[Set[str], None] = None, bypass : Union[Set[str], None] = None):
         super(InstrumentURL, self).__init__(logger)
         self.mapping = mapping
         self.events = events or {'input', 'output'}
+        self.bypass = bypass or set()
         self.logger.extend_schema(url_schema)
    
     """
@@ -93,16 +95,22 @@ class InstrumentURL(Instrument):
     """
     decorate class based view by overwriting dispatch method 
     """
-    def decorate_view_class(self, instr):
+    def decorate_view_class(self, view):
         def class_decorator(view_dispatch):
-            def wrapper(self, request, *args, **kwargs):
+            qualname = view.__qualname__ if hasattr(view, '__qualname__') else view.__class__.__name__
+            qualname = qualname.replace(".as_view.<locals>.view", "")
+            def wrapper(obj, request, *args, **kwargs):
+                nonlocal qualname
                 if not isinstance(request, HttpRequest):
                     raise Exception("only request objects are allowed")
                 # print(f"Class-based view dispatch method called for {self.__class__.__name__}")
-                response = view_dispatch(self, request, *args, **kwargs)
-                _ = instr.generate_input(self.__class__.__name__, 'input', self, request, **kwargs)
-                response = instr.generate_output(self.__class__.__name__, response, request, *args, **kwargs)
+                res = self.generate_input(obj.__class__.__name__, 'input', obj, request, **kwargs)
+                response = with_purpose('bypass')(view_dispatch)(obj, request, *args, **kwargs)
+                response = self.generate_output(obj.__class__.__name__, response, request, *args, **kwargs)
                 response = response.get_response(request) if isinstance(response, Wrapped_Http_Reponse) else response
+                if isinstance(response, TemplateResponse):
+                    if qualname in self.bypass:
+                        response.render = with_purpose('bypass')(response.render)
                 return response
             return wrapper
         return class_decorator
@@ -111,17 +119,21 @@ class InstrumentURL(Instrument):
     decorate function based view
     """
     def decorate_view_func(self, view):
+        qualname = view.__qualname__ if hasattr(view, '__qualname__') else view.__class__.__name__
         def dec_func(request, *args, **kwargs):
+            nonlocal qualname
             if not isinstance(request, HttpRequest):
                 raise Exception("only request object are allowed")
-            qualname = view.__qualname__ if hasattr(view, '__qualname__') else view.__class__.__name__
             res = self.generate_input(qualname, 'input', view, request, **kwargs)
-            response = view(request, *args, **kwargs)
+            response = with_purpose('bypass')(view)(request, *args, **kwargs)
             response = self.generate_output(qualname, response, request, *args, **kwargs)
             response = response.get_response(request) if isinstance(response, Wrapped_Http_Reponse) else response
+            if isinstance(response, TemplateResponse):
+                if qualname in self.bypass:
+                    response.render = with_purpose('bypass')(response.render)
             return response
         ans = dec_func
-        return dec_func
+        return ans
     
     """
     decorate all views
@@ -133,7 +145,7 @@ class InstrumentURL(Instrument):
             if not getattr(view_class, '_is_dispatch_decorated', False):
                 dispatch_method = getattr(view_class, 'dispatch', None)
                 if callable(dispatch_method):
-                    setattr(view_class, 'dispatch', self.decorate_view_class(self)(dispatch_method))
+                    setattr(view_class, 'dispatch', self.decorate_view_class(view.view_class)(dispatch_method))
             setattr(view_class, '_is_dispatch_decorated', True)
             return view
         else:      

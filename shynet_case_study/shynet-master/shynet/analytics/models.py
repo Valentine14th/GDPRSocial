@@ -94,7 +94,7 @@ class Session(models.Model):
         return self.last_seen - self.start_time
 
     def __str__(self):
-        return f"{self.identifier if self.identifier != '' else 'Anonymous'} @ {self.service.name} [{str(self.uuid)[:6]}]"
+        return f"{self.pk}"
 
     def get_absolute_url(self):
         return reverse(

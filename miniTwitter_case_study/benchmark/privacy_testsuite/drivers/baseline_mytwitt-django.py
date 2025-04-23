@@ -166,6 +166,7 @@ class Scenario:
                     session = self._random_user_session()
 
                     r = session.get(self.timeline_url)
+                    print(r.text)
                     assert(r.ok)
                     t = r.elapsed.total_seconds()
                 except requests.exceptions.RequestException as e:
@@ -260,12 +261,12 @@ class Application:
         with Task('minitwit.configurations', 'Computing configurations'):
             # n: number of messages
             N_n = 1000
-            ns = [10**i for i in range(3, 6)] 
+            ns = [10**i for i in range(2, 7)] 
             # up: number of users
-            N_u = 100
+            N_u = 1000
             us = [10,100,1000] # add points: 5000, 100000(?)
             # configs = us x ns
-            configs = [(N_u, n) for n in ns] + [(N_n, u) for u in us]
+            configs = [(N_u, n) for n in ns]# + [(N_n, u) for u in us]
 
         return configs
     

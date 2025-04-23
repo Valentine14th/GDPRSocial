@@ -120,6 +120,8 @@ class Instrument:
         cls.__setattr__ = custom_setattribute
     
     def check_round_trip_time(self, events : List[Event], qualname : str, eps : float, cls_name : str, flag_q : bool = False, *args, **kwargs):
+        if not events:
+            return False, False, None, None
         start = time.time()
         event = threading.Event()
         res = self.logger.log(events, event, flag_q)
@@ -131,6 +133,8 @@ class Instrument:
         return res
     
     def check_round_trip_time_attr(self, instr : "Instrument", events : List[Event], cls_name : str, attr_name : str, eps : float, val=(), flag_q : bool = False):
+        if not events:
+            return False, False, None, None
         start = time.time()
         event = threading.Event()
         res = instr.logger.log(events, event, flag_q)

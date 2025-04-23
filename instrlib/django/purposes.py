@@ -11,6 +11,8 @@ def with_purposes(purposes : Set[str]):
             if hasattr(_thread_locals, 'request'):
                 _thread_locals.request.META['purposes'] = current_purposes
             return result
+        wrapper.__name__ = function.__name__
+        wrapper.__qualname__ = function.__qualname__
         return wrapper
     return decorator
 

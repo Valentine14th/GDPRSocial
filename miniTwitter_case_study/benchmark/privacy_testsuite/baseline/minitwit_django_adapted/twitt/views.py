@@ -28,32 +28,31 @@ class HomeView(LoginRequiredMixin, TemplateView):
 	"""
 	template_name = 'index.html'
 
-	def get_context_data(self, **kwargs):
-		conn = redis.StrictRedis(host='localhost', port=6379, db=0)
-
-		# displaying only first 10 twits
-		# TODO adding AJAX request with start and end index
-
-		twit_list = conn.lrange(self.request.user.pk, start=0, end=10)
-
-		twits = []
-		for twit in twit_list:
-			twit = twit.decode('utf-8')
-			tp = twit.split('|')
-			tp[1] = tp[1].split('.')[0]
-			twits.append(tp)
-		keyword_found = False
-		keyword = "posting"
-		twit_found = None
+	def generate_advertisement(self):
+		keyword = "GDPR"
 		if self.check_cookie_status():
-			user_twits = Twit.objects.filter(author=self.request.user)
-			for user_twit in user_twits:
-				if keyword.lower() in user_twit.content.lower():
-					keyword_found = True
-					twit_found = user_twit.content
-					break
+			for user_twit in Twit.objects.filter(author=self.request.user).order_by('-posted_on')[:10]:
+				if user_twit.content and keyword.lower() in user_twit.content.lower():
+					return ("<p>GDPR compliance is important. "
+							"Check out the latest <a target=\"_blank\" "
+							"href=\"https://academic.oup.com/book/41324\">"
+							"GDPR commentary</a>.</p>")
+		return ("<p>Love cooking? "
+				"Check out the latest <a target=\"_blank\" "
+				"href=\"https://www.bettybossi.ch/de/shop/produkt/the-swiss-cookbook-kochbuch-27048/\">"
+				"Swiss cuisine handbook</a>.</p>")
 
-		return {'title': 'Welcome Simple Twitter', 'twits': twits, 'post_form': TwitForm,  'keyword_found': keyword_found, 'accepted_cookie' :  self.check_cookie_status(), 'twit_found': twit_found}
+	def get_context_data(self, **kwargs):
+
+		followed_users = list(Follow.objects.filter(follower=self.request.user).values_list('following', flat=True))
+		followed_users.append(self.request.user)
+		twits = Twit.objects.filter(author__in=followed_users).order_by('-posted_on')[:10]
+		
+		return {'title'           : 'Your Minitwit home', 
+		        'twits'           : twits, 
+			'post_form'       : TwitForm,  
+			'advertisement'   : self.generate_advertisement(),
+			'accepted_cookie' : self.check_cookie_status()}
 		
 	def check_cookie_status(self):
 		return self.request.COOKIES.get('cookie_consent') == 'true'

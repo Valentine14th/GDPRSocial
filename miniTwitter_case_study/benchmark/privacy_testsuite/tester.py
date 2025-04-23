@@ -4,7 +4,7 @@ from tqdm import tqdm
 
 class Tester:
 
-    DEFAULT_N = 10
+    DEFAULT_N = 20
     
     def __init__(self, title, App, Reporter, root_folder, policy):
         self.App = App

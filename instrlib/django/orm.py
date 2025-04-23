@@ -43,34 +43,35 @@ class InstrumentORM(Instrument):
                 class_name = inst.__class__.__name__
                 setattr(inst, '_read_ok', False)
                 field_names = kwargs['update_fields'] if 'update_fields' in kwargs.keys() else inst._meta.fields
+                inst_str = str(object.__getattribute__(inst, 'pk'))
+                events = []
                 for field_name in field_names:
                     field_value = getattr(inst, field_name) if isinstance(field_name, str) else object.__getattribute__(inst, field_name.name)
                     field_name = field_name if isinstance(field_name, str) else field_name.name
                     if (class_name, field_name, 'write') in self.logger.mp:
                         # write(cls: string, field: string, id: string, caller: string, value: string, owner: string, purpose: string)-
                         f = self.logger.mp[(class_name, field_name, 'write')]
-                        inst_str = str(object.__getattribute__(inst, 'pk'))
-                        events = f(class_name, field_name, inst_str, self.info(inst), field_value)
-                        cau_flag, sup_flag, cau_events, sup_events = self.check_round_trip_time_attr(self, events, 'write', field_name, 1)
-                        if cau_flag:
-                            self.invoke_handler(
-                                self.logger.enforcer.mp.cau_graph, 
-                                cau_events, 
-                                self.logger.cau_enc, 
-                                self.logger.enforcer.mp.cau_event_map, 
-                                x(inst, *args, **kwargs), *args, **kwargs)
-                        if sup_flag:
-                            # Can only have suppressed 'write' events; find out which items need to be removed
-                            assert('write' in self.logger.sup_enc)
-                            bad_fields = {t[1]: t for t in self.logger.sup_enc['write']}
-                            for field, sup_event in bad_fields.items():
-                                value = self.invoke_handler(
-                                    self.logger.enforcer.mp.sup_graph, 
-                                    [sup_event],
-                                    self.logger.sup_enc, 
-                                    self.logger.enforcer.mp.sup_event_map, 
-                                    object.__getattribute__(inst, field), *args, **kwargs)
-                                object.__setattr__(inst, field, value)
+                        events += f(class_name, field_name, inst_str, self.info(inst), field_value)
+                cau_flag, sup_flag, cau_events, sup_events = self.check_round_trip_time_attr(self, events, 'write', field_name, 1)
+                if cau_flag:
+                    self.invoke_handler(
+                        self.logger.enforcer.mp.cau_graph, 
+                        cau_events, 
+                        self.logger.cau_enc, 
+                        self.logger.enforcer.mp.cau_event_map, 
+                        x(inst, *args, **kwargs), *args, **kwargs)
+                if sup_flag:
+                    # Can only have suppressed 'write' events; find out which items need to be removed
+                    assert('write' in self.logger.sup_enc)
+                    bad_fields = {t[1]: t for t in self.logger.sup_enc['write']}
+                    for field, sup_event in bad_fields.items():
+                        value = self.invoke_handler(
+                            self.logger.enforcer.mp.sup_graph, 
+                            [sup_event],
+                            self.logger.sup_enc, 
+                            self.logger.enforcer.mp.sup_event_map, 
+                            object.__getattribute__(inst, field), *args, **kwargs)
+                        object.__setattr__(inst, field, value)
                 return x(inst, *args, **kwargs)
             else:
                 events = f(target, qualname, str(inst))

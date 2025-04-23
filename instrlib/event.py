@@ -15,8 +15,11 @@ class Event:
     def copies_with_purposes(self):
         if self.with_purpose:
             if hasattr(_thread_locals, 'request'):
-                return [Event(self.name, *(list(self.args) + [purpose])) 
-                        for purpose in _thread_locals.request.META.get("purposes", {"service"})]
+                purposes = _thread_locals.request.META.get("purposes", {"service"})
+                if "bypass" in purposes:
+                    return []
+                else:
+                    return [Event(self.name, *(list(self.args) + [purpose])) for purpose in purposes]
             else:
                 return [Event(self.name, *(list(self.args) + ["internal"]))]
         else:

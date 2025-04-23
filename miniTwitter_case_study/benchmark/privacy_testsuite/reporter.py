@@ -124,11 +124,11 @@ class Reporter:
                     bs = None
                     x = list(gdf2[indep_var])
                 if gdf2.shape[0] > 1 and is_numeric_dtype(gdf2[indep_var]):
-                    if indep_var == 'n' and 'u' in other_indep_vars:
-                        fac = pd.Series(vals, index=other_indep_vars)['u']
-                        gdf2['n'] *= fac
-                        x = [i*fac for i in x]
-                        print(gdf2)
+                    #if indep_var == 'n' and 'u' in other_indep_vars:
+                        #fac = pd.Series(vals, index=other_indep_vars)['u']
+                        #gdf2['n'] *= fac
+                        #x = [i*fac for i in x]
+                        #print(gdf2)
                     fig = self.build_graph(vals_str, indep_var, self.dep_vars,
                                            x, gdf2[self.dep_vars], bs)
                     fig.savefig(os.path.join(self.folder, vals_str + ".png"),

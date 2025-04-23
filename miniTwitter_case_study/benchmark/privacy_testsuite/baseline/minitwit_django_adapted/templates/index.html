@@ -33,12 +33,8 @@
             </aside>
             <aside class="span4">
                 <div class="advertisement">
-                    <h4>Advertisement</h4>
-                    {% if keyword_found %}
-                    <p>We found the keyword in the following of your tweets: {{twit_found}}! Here's a special ad for you.</p>
-                    {% else %}
-                    <p>This is a sample advertisement for accepted cookies. Your ad content goes here.</p>
-                    {% endif %}
+                  <h4>Advertisement</h4>
+                  {{ advertisement|safe }}
                 </div>
             </aside>
         </div>
