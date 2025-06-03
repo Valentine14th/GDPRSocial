@@ -21,6 +21,7 @@
               "runserver",
               "--noreload",
               "--INSTRLIB_EXE=/home/franz/WhyEnf/whymon/bin/lifeboat.exe",
+              "--INSTRLIB_FORMULA=policies/gdpr.mfotl"
             ],
             "django": true,
             "cwd": "${cwd}/miniTwitter_rv",

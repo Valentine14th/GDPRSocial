@@ -1,6 +1,6 @@
 from __future__ import unicode_literals
 from typing import Any
-from django.contrib.auth.models import User as BaseUser # type: ignore
+from django.contrib.auth.models import AbstractUser # type: ignore
 
 from django.db import models # type: ignore
 from ambient_toolbox.models import CommonInfo # type: ignore
@@ -16,12 +16,16 @@ def info_user(user):
 	except:
 		return ""
 
-User = InstrumentORM(
-	logger, 
-	{"User.first_name", "User.last_name", "User.is_staff", "User.email", "User.save", "User.last_login"},
-	info = info_user, events = {'read', 'write'}
-)(BaseUser)
-
+@InstrumentORM(logger, 
+	           {"User.first_name", "User.last_name", "User.is_staff", "User.email", "User.save", "User.last_login"},
+	           info = info_user, events = {'read', 'write', 'execute'})
+class User(AbstractUser):
+	
+	def delete_data(self):
+		self.twit.all().delete()
+		self.follower.all().delete()
+		self.following.all().delete()
+	
 def info_follow(follow):
 	try:
 		return str(object.__getattribute__(follow, 'follower'))
@@ -59,7 +63,7 @@ class Twit(CommonInfo):
 	content    : models.CharField     = models.CharField(max_length=140)
 	posted_on  : models.DateTimeField = models.DateTimeField(default=now)
 	updated_on : models.DateTimeField = models.DateTimeField(default=now, db_index=True)
-	author     : models.ForeignKey    = models.ForeignKey(User, db_index=True, on_delete=models.CASCADE)
+	author     : models.ForeignKey    = models.ForeignKey(User, related_name='twit', db_index=True, on_delete=models.CASCADE)
 
 	def save(self, *args, **kwargs):
 		if self.posted_on is None:

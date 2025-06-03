@@ -116,6 +116,8 @@ HAYSTACK_CONNECTIONS = {
     },
 }
 
+AUTH_USER_MODEL = "twitt.User"
+
 # Enforcement
 
 INSTRLIB_EXE = os.environ.get('INSTRLIB_EXE', '')

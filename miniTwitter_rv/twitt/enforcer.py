@@ -14,7 +14,7 @@ def none_handler(event_name, event_args, response, *args, **kwargs):
     return None
 
 def delete_handler(events):
-    from twitt.models import Follow, Twit, User
+    from twitt.models import User
 
     for event in events:
 
@@ -23,18 +23,8 @@ def delete_handler(events):
             user = User.objects.get(username=user_name)
         except User.DoesNotExist:
             return
-
-        # Delete all twits authored by the user
-        Twit.objects.filter(author=user).delete()
-
-        # Delete all follow relationships where the user is follower or following
-        Follow.objects.filter(follower=user).delete()
-        Follow.objects.filter(following=user).delete()
-
-        # Optionally, delete the user account itself
-        # user.delete()
-
-        return
+        
+        user.delete_data()
 
 # Schema
 
@@ -68,11 +58,20 @@ def input_mapping(action):
         return Event('Consent', action.args[3], 'marketing')
     elif action.args[:3] == ('DeleteAllView', 'delete', 'true'):
         return Event('Request', action.args[3])
+    else:
+        return None
+    
+def execute_mapping(action):
+    if action.args[:2] == ('User', 'delete_data'):
+        return Event('Delete', action.args[3])
+    else:
+        return None
 
 instrumentation_mapping = InstrumentationMapping({
-    'read':  read_mapping,
-    'write': write_mapping,
-    'input': input_mapping,
+    'read':    read_mapping,
+    'write':   write_mapping,
+    'input':   input_mapping,
+    'execute': execute_mapping,
 })
 
 pep = PEP(
