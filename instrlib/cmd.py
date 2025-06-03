@@ -8,10 +8,6 @@ def parse_cmd():
     log      = ""
     while i < len(sys.argv):
         arg = sys.argv[i]
-        # if arg.startswith('-policy='):
-        #     policy = arg.split('=')[1]
-        #     sys.argv.pop(i)  
-        #     continue 
         if arg.startswith('-exe='):
             exe = arg.split('=')[1]
             sys.argv.pop(i)

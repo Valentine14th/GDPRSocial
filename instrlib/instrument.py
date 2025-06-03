@@ -1,5 +1,5 @@
 import threading
-from typing import List
+from typing import Callable, List
 
 from instrlib.event import Event
 from instrlib.handler_graph import max_element
@@ -26,7 +26,7 @@ class Instrument:
         """
         def instr(x):
             if callable(x):
-                f = self.logger.mp[(qualname,x.__name__)]
+                f = self.logger.pep[(qualname,x.__name__)]
                 if hasattr(x, '__self__') and x.__self__ is target: # classmethod
                     return self.decorate_classmethod(x, f, target, x.__name__)
                 else:
@@ -36,7 +36,7 @@ class Instrument:
             return x
         
         for expr in dir(target):
-            if (target.__qualname__, expr) not in self.logger.mp:
+            if (target.__qualname__, expr) not in self.logger.pep:
                 continue
             x = getattr(target, expr)
             if not hasattr(target, '_is_decorated'):
@@ -51,41 +51,41 @@ class Instrument:
         
         return target
     
-    def decorate_classmethod(self, x, f, target, qualname : str):
+    def decorate_classmethod(self, x, f : Callable[..., list[Event]], target, qualname : str):
         def wrapper(*args, **kwargs):
             events = f(*args, **kwargs)
             cau_flag, sup_flag, cau_events, sup_events = self.check_round_trip_time(events, qualname, 1,  target.__qualname__, False, *args, **kwargs)
             if cau_flag:
-                return self.invoke_handler(self.logger.mp.cau_graph, cau_events, self.logger.cau_enc, self.logger.mp.cau_event_map, x(*args, **kwargs))
+                return self.invoke_handler(self.logger.pep.cau_graph, cau_events, self.logger.cau_enc, self.logger.pep.cau_event_map, x(*args, **kwargs))
             if sup_flag:
-                return self.invoke_handler(self.logger.mp.sup_graph, sup_events, self.logger.sup_enc, self.logger.mp.sup_event_map, x(*args, **kwargs))
+                return self.invoke_handler(self.logger.pep.sup_graph, sup_events, self.logger.sup_enc, self.logger.pep.sup_event_map, x(*args, **kwargs))
             return x(*args, **kwargs)
         return wrapper
     
-    def decorate_function(self, x, f, target, qualname : str):
+    def decorate_function(self, x, f : Callable[..., list[Event]], target, qualname : str):
         def wrapper(inst, *args, **kwargs):
             events = f(*args, **kwargs)
             cau_flag, sup_flag, cau_events, sup_events = self.check_round_trip_time(events, qualname, 1,  target.__qualname__, False, *args, **kwargs)
             if cau_flag:
-                return self.invoke_handler(self.logger.mp.cau_graph, cau_events, self.logger.cau_enc, self.logger.mp.cau_event_map, x(inst, *args, **kwargs))
+                return self.invoke_handler(self.logger.pep.cau_graph, cau_events, self.logger.cau_enc, self.logger.pep.cau_event_map, x(inst, *args, **kwargs))
             if sup_flag:
-                return self.invoke_handler(self.logger.mp.sup_graph, sup_events, self.logger.sup_enc, self.logger.mp.sup_event_map, x(inst, *args, **kwargs))
+                return self.invoke_handler(self.logger.pep.sup_graph, sup_events, self.logger.sup_enc, self.logger.pep.sup_event_map, x(inst, *args, **kwargs))
             return x(inst, *args, **kwargs)
         return wrapper
     
     def decorate_property(self, x, target, qualname : str):
         def getter_wrapper(*args, **kwargs):
-            f = self.logger.mp[target.__qualname__, qualname, 'read']
+            f = self.logger.pep[target.__qualname__, qualname, 'read']
             events = f(*args, **kwargs)
             self.check_round_trip_time(events, qualname, 1,target.__qualname__, False, *args, **kwargs)
             return x.fget(*args, **kwargs)
         def setter_wrapper(*args, **kwargs):
-            f = self.logger.mp[target.__qualname__, qualname, 'write']
+            f = self.logger.pep[target.__qualname__, qualname, 'write']
             events = f(*args, **kwargs)
             self.check_round_trip_time(events, qualname, 1, target.__qualname__, False, *args, **kwargs)
             return x.fset(*args, **kwargs)
         def delete_wrapper(*args, **kwargs):
-            f = self.logger.mp[target.__qualname__, qualname, 'delete']
+            f = self.logger.pep[target.__qualname__, qualname, 'delete']
             events = f(*args, **kwargs)
             self.check_round_trip_time(events, qualname, 1, target.__qualname__, False,*args, **kwargs)
             return x.fdel(*args, **kwargs)
@@ -154,12 +154,3 @@ class Instrument:
             response = handler(orig, event_args, response, *args, **kwargs)
         return response  
     
-    """
-    queries enforcer's decision and returns true if any reactive or proactive command was returned
-    TODO: integrate with rest of system
-    """
-    def check_func_top_level(self, events, cls_name, func_name, *args, **kwargs):
-        cau_flag, sup_flag, cau_events, sup_events = self.check_round_trip_time(events, cls_name, 1, True, *args, **kwargs)
-        return not cau_flag and not sup_flag
-
-        

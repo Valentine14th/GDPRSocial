@@ -10,11 +10,11 @@ import json
 from typing import Any, List, Dict, Set, Tuple, Union
 
 from instrlib.timer import Timer
-from instrlib.mapping import Mapping
+from instrlib.pep import PEP
 from instrlib.handler_graph import max_element
 from instrlib.event import TimedTuple
 
-class Enforcer(ABC):
+class PDP(ABC):
 
     def __init__(self, log_file : Union[str, None] = None):
         self.log_file         : str     | None = log_file
@@ -22,7 +22,7 @@ class Enforcer(ABC):
         self.timer_thread     : Thread  | None = None
         self.writer_thread    : Thread  | None = None
         self.reader_thread    : Thread  | None = None
-        self.mp               : Mapping | None = None
+        self.mp               : PEP | None = None
         self.write_prio       : PriorityQueue  = PriorityQueue()
         self.timer            : Timer          = Timer()
         self.termination_flag : Event          = Event()
@@ -77,10 +77,10 @@ class Enforcer(ABC):
         self.reader_thread.start()
     
 
-class EnfPal(Enforcer):
+class EnfGuard(PDP):
 
     def __init__(self, exe : str, sig : str, formula : str, *args, **kwargs):
-        super(EnfPal, self).__init__(*args, **kwargs)
+        super(EnfGuard, self).__init__(*args, **kwargs)
         self.exe     : str = exe
         self.sig     : str = sig
         self.formula : str = formula
@@ -148,7 +148,7 @@ def _print(agent : str, msg : str) -> None:
 writer thread reads events from write_prio and writes statements to enforcer and read_queue
 additionally, latency statements are sent to whyenf 
 """
-def writer(enforcer : Enforcer, log_file : Union[str, None]) -> None:
+def writer(enforcer : PDP, log_file : Union[str, None]) -> None:
     _print("writer", "Starting")
     while True:
         stm = b''
@@ -173,10 +173,10 @@ def writer(enforcer : Enforcer, log_file : Union[str, None]) -> None:
 
 
 """
-reader thread matches response of enforcer with statments from read_queue;
+reader thread matches response of enforcer with statements from read_queue;
 used to create a proactive thread or wake up worker thread
 """            
-def reader(enforcer : Enforcer) -> None:
+def reader(enforcer : PDP) -> None:
     _print("reader", "Starting")
 
     def getstm(proc):
@@ -217,7 +217,7 @@ def reader(enforcer : Enforcer) -> None:
 """
 timer thread providing timestamps to enforcer
 """
-def timer(enforcer : Enforcer, order : PriorityQueue, unit : float = 1):
+def timer(enforcer : PDP, order : PriorityQueue, unit : float = 1):
     _print("timer", "Starting")
     timer = enforcer.timer
     while True:
@@ -235,7 +235,7 @@ def timer(enforcer : Enforcer, order : PriorityQueue, unit : float = 1):
 
 
 """Handle proactive commands by spawning a new thread and measure its performance"""
-def handle_proactive_commands(msg : str, enforcer : Enforcer):
+def handle_proactive_commands(msg : str, enforcer : PDP):
     start = time()
     proac_thread = Thread(target=spawn_proactive_thread, args=(msg, enforcer))
     proac_thread.start()
@@ -247,7 +247,7 @@ def handle_proactive_commands(msg : str, enforcer : Enforcer):
 """
 newly spawned proactive worker thread used to proactively cause events
 """
-def spawn_proactive_thread(msg : Dict[str, Any], enforcer : Enforcer) -> None:
+def spawn_proactive_thread(msg : Dict[str, Any], enforcer : PDP) -> None:
     _print("proactive", f"Starting newly spawned proactive thread: {msg}")
     for name, args in msg["cause"].items():
         for arg in args:

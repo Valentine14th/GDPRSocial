@@ -11,6 +11,21 @@
             "program": "${file}",
             "console": "integratedTerminal",
             "args": "${command:pickArgs}",
+        },
+        {
+            "name": "miniTwitter_rv",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "manage.py",
+            "args": [
+              "runserver",
+              "--noreload",
+              "--INSTRLIB_EXE=/home/franz/WhyEnf/whymon/bin/lifeboat.exe",
+            ],
+            "django": true,
+            "cwd": "${cwd}/miniTwitter_rv",
+            "python": "${cwd}/miniTwitter_rv/env/bin/python3.12",
+            "justMyCode": true
         }
     ]
 }

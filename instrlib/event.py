@@ -42,6 +42,12 @@ class Event:
         
     def __repr__(self) -> str:
         return self.__str__()
+    
+    def __hash__(self) -> int:
+        return hash(repr(self))
+    
+    def __eq__(self, other) -> bool:
+        return hash(self) == hash(other)
 
 
 """

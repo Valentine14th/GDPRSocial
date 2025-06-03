@@ -35,8 +35,8 @@ class HomeView(LoginRequiredMixin, TemplateView):
 	@with_purpose('marketing')
 	def generate_advertisement(self):
 		keyword = "GDPR"
-		#if self.check_cookie_status():
-		if True:
+		if self.check_cookie_status():
+		#if True:
 			for user_twit in Twit.filter_check(Twit.objects.filter(author=self.request.user).order_by('-posted_on')[:10]):
 				if user_twit.content and keyword.lower() in user_twit.content.lower():
 					return ("<p>GDPR compliance is important. "

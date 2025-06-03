@@ -8,7 +8,7 @@ import uuid
 from instrlib.django.custom_http import Wrapped_Http_Reponse, Wrapped_Http_Response_Redirect
 from instrlib.django.purposes import with_purpose
 from instrlib.handler_graph import max_element
-from instrlib.mapping import Mapping
+from instrlib.pep import PEP
 from instrlib.instrument import Instrument
 from instrlib.logger import Logger
 from instrlib.django.schemas import url_schema
@@ -26,7 +26,7 @@ class InstrumentURL(Instrument):
     """
     generate mapping of input and output events for the specified views in mappings/all 
     """
-    def generate_url_map(self, urlpatterns, mp, mapping = Mapping()):
+    def generate_url_map(self, urlpatterns, mp, mapping = PEP()):
         for pattern in urlpatterns:
             if isinstance(pattern, URLPattern):
                 view = pattern.callback.view_class if hasattr(pattern.callback, 'view_class') else pattern.callback
@@ -162,24 +162,24 @@ class InstrumentURL(Instrument):
     """
     def generate_input(self, qualname, io, view, request, **kwargs):
         events = []
-        if (qualname, 'input') in self.logger.enforcer.mp and (request.method == "GET" or request.method == "POST"):
-            x = self.logger.enforcer.mp[(qualname, io)]
+        if (qualname, 'input') in self.logger.pep and (request.method == "GET" or request.method == "POST"):
+            x = self.logger.pep[(qualname, io)]
             updated_kwargs = {**kwargs, **request.GET, **request.POST}
             events = x(view, request, **updated_kwargs)
         cause_flag, supr_flag, self.logger.cau_events, self.logger.sup_events = self.send_events(events, qualname)
         if supr_flag:
             self.invoke_handler(
-                self.logger.enforcer.mp.sup_graph, 
-                self.supr_events, 
+                self.logger.pep.sup_graph, 
+                self.sup_events, 
                 self.logger.sup_enc, 
-                self.logger.enforcer.mp.sup_event_map, 
+                self.logger.pep.sup_event_map, 
                 qualname, **kwargs)
         elif cause_flag:
             self.invoke_handler(
-                self.logger.enforcer.mp.cau_graph, 
-                self.cause_events, 
+                self.logger.pep.cau_graph, 
+                self.cau_events, 
                 self.logger.cau_enc, 
-                self.logger.enforcer.mp.cau_event_map, 
+                self.logger.pep.cau_event_map, 
                 qualname, **kwargs)
             
     def send_events(self, events, qualname):
@@ -190,7 +190,7 @@ class InstrumentURL(Instrument):
     
     def generate_output(self, qualname, response, request, *args, **kwargs):
         events = []
-        if (qualname, 'output') in self.logger.enforcer.mp:
+        if (qualname, 'output') in self.logger.pep:
             if isinstance(response, Wrapped_Http_Reponse):
                 keys = response.additional_info['context_keys']
                 name = response.additional_info['template']
@@ -220,13 +220,13 @@ class InstrumentURL(Instrument):
                 events = Event('output', qualname, 'response', request.body.decode(), str(self.get_caller(request)), with_purpose = True).copies_with_purposes()
             cau_flag, sup_flag, self.cau_events, self.sup_events = self.send_events(events, qualname)
             if sup_flag:
-                response = self.handler_output(self.sup_events, self.logger.enforcer.mp.sup_event_map, request, response, qualname, *args, **kwargs)
+                response = self.handler_output(self.sup_events, self.logger.pep.sup_event_map, request, response, qualname, *args, **kwargs)
             elif cau_flag:
-                response = self.handler_output(self.cau_events, self.logger.enforcer.mp.cau_event_map, request, response, qualname, *args, **kwargs)
+                response = self.handler_output(self.cau_events, self.logger.pep.cau_event_map, request, response, qualname, *args, **kwargs)
         return response
     
     def handler_output(self, events, mp, request, response, qualname, *args, **kwargs):
-        max = max_element(self.logger.enforcer.mp.sup_graph, events)
+        max = max_element(self.logger.pep.sup_graph, events)
         for el in max:
             handler = mp.get(el) 
             response = handler(request, response, self.logger.sup_enc.get(el), *args, **kwargs)
