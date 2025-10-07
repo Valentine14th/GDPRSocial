@@ -118,7 +118,7 @@ HAYSTACK_CONNECTIONS = {
 
 # Enforcement
 
-INSTRLIB_EXE = "/home/franz/WhyEnf/whymon/bin/lifeboat.exe"
-INSTRLIB_FORMULA = "examples/gdpr.mfotl"
-INSTRLIB_SIG = "examples/gdpr.sig"
-INSTRLIB_LOG = "log"
+INSTRLIB_EXE = os.environ.get('INSTRLIB_EXE', '')
+INSTRLIB_FORMULA = os.environ.get('INSTRLIB_FORMULA', 'policies/consent.mfotl')
+INSTRLIB_SIG = os.environ.get('INSTRLIB_SIG', 'policies/consent.sig')
+INSTRLIB_LOG = os.environ.get('INSTRLIB_LOG', 'log')

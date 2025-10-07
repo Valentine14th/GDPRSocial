@@ -1,24 +1,30 @@
-#!/usr/bin/env python3
-"""Django's command-line utility for administrative tasks."""
+#!/usr/bin/env python
 import os
 import sys
 
-
-def main():
-    os.environ.setdefault("DJANGO_SETTINGS_MODULE", "shynet.settings")
-    os.environ.setdefault("SCRIPT_USE_HTTPS", "False")
-    from analytics.enforcer import enfpal   
-    enfpal.start_threads()
-    try:
-        from django.core.management import execute_from_command_line
-    except ImportError as exc:
-        raise ImportError(
-            "Couldn't import Django. Are you sure it's installed and "
-            "available on your PYTHONPATH environment variable? Did you "
-            "forget to activate a virtual environment?"
-        ) from exc
-    execute_from_command_line(sys.argv)
-
+def set_custom_env_vars():
+    for arg in sys.argv[:]:
+        if arg.startswith('--INSTRLIB_EXE='):
+            os.environ['INSTRLIB_EXE'] = arg.split('=', 1)[1]
+            sys.argv.remove(arg)
+        elif arg.startswith('--INSTRLIB_FORMULA='):
+            os.environ['INSTRLIB_FORMULA'] = arg.split('=', 1)[1]
+            sys.argv.remove(arg)
+        elif arg.startswith('--INSTRLIB_SIG='):
+            os.environ['INSTRLIB_SIG'] = arg.split('=', 1)[1]
+            sys.argv.remove(arg)
+        elif arg.startswith('--INSTRLIB_LOG='):
+            os.environ['INSTRLIB_LOG'] = arg.split('=', 1)[1]
+            sys.argv.remove(arg)
 
 if __name__ == "__main__":
-    main()
+    set_custom_env_vars()
+    os.environ.setdefault("DJANGO_SETTINGS_MODULE", "shynet.settings")
+    os.environ.setdefault("SCRIPT_USE_HTTPS", "False")
+
+    if "runserver" in sys.argv:
+        from analytics.enforcer import pdp
+        pdp.start_threads()
+
+    from django.core.management import execute_from_command_line # type: ignore
+    execute_from_command_line(sys.argv)

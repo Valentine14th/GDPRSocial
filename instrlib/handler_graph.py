@@ -57,7 +57,7 @@ def max_element(graph : Dict[Tuple[str, ...], List[Tuple[str, ...]]], element : 
     seen    : Set[Tuple[str, ...]] = set()
     res_set : Set[str]             = set()
     max_of_graph = maximal_elements(graph)
-    print(f"max_element({max_of_graph})=", end='')
+    # print(f"max_element({max_of_graph})=", end='')
     list_max = deque(max_of_graph)
     # print('list', list_max)
     while not len(list_max) == 0:

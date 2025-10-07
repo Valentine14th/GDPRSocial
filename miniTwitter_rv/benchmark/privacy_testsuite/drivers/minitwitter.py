@@ -27,6 +27,7 @@ class Scenario:
         self.count = -1
         self.policy = policy
         self.log_filename = None
+        self.twitt_user = "auth_user" if policy == "uninstrumented" else "twitt_user"
 
     def generate_random_message(self, users):
         author = random.choice(users)[0]
@@ -51,21 +52,21 @@ class Scenario:
             with Subtask('Fetching users and tweets', task):
                 db = sqlite3.connect(self.database)
                 cur = db.cursor()
-                users = cur.execute("SELECT id FROM auth_user").fetchall()
+                users = cur.execute(f"SELECT id FROM {self.twitt_user}").fetchall()
                 messages = cur.execute("SELECT id FROM twitt_twit").fetchall()
                 # print(f"users {users} messages {messages}")
             if len(users) > self.u:
                 with Subtask(f'Deleting {len(users)-self.u} users', task):
-                    cur.execute(f"DELETE FROM auth_user WHERE id IN (SELECT id FROM auth_user ORDER BY id DESC LIMIT {len(users)-self.u})")
-                    users = cur.execute("SELECT id FROM auth_user").fetchall()
+                    cur.execute(f"DELETE FROM {self.twitt_user} WHERE id IN (SELECT id FROM {self.twitt_user} ORDER BY id DESC LIMIT {len(users)-self.u})")
+                    users = cur.execute(f"SELECT id FROM {self.twitt_user}").fetchall()
                     assert(len(users) == self.u)
 
             elif len(users) < self.u:
                 with Subtask(f'Adding {self.u-len(users)} users', task):
                     to_insert = [f'("user{i}", "user{i}@mail.com", "' + "pbkdf2_sha256$12000$iV0sZ7R8KrVJ$xcIuLw2+ucijlFbCtpRFIy3DxlIANgGjZxJP1pa4kVo=" + '", "0", "0", "firstname", "lastname", "1", "2023-01-01 00:00:00.000000")'
                                 for i in range(len(users), self.u)]
-                    cur.execute(f"INSERT INTO auth_user (username, email, password, is_superuser, is_staff, first_name, last_name, is_active, date_joined) VALUES {','.join(to_insert)}")
-                    users = cur.execute("SELECT username FROM auth_user").fetchall()
+                    cur.execute(f"INSERT INTO {self.twitt_user} (username, email, password, is_superuser, is_staff, first_name, last_name, is_active, date_joined) VALUES {','.join(to_insert)}")
+                    users = cur.execute(f"SELECT username FROM {self.twitt_user}").fetchall()
                     assert(len(users) == self.u)
 
             if len(messages) > self.n:
@@ -239,6 +240,7 @@ class Application:
 
     def start(self, policy, exe):
         self.app_cmd += [f"--INSTRLIB_EXE={exe}"]
+        self.twitt_user = "auth_user" if policy == "uninstrumented" else "twitt_user"
         
         """Function to be executed before running any scenarios"""
         with Task('minitwit.start', 'Starting evaluation') as task:
@@ -250,9 +252,9 @@ class Application:
                 cur = db.cursor()
                 
             with Subtask('Cleaning database', task):
-                cur.execute(f"DELETE FROM auth_user WHERE 1=1")
+                cur.execute(f"DELETE FROM {self.twitt_user} WHERE 1=1")
                 cur.execute(f"DELETE FROM twitt_twit WHERE 1=1")
-                cur.execute("DELETE FROM sqlite_sequence WHERE name IN ('auth_user', 'twitt_twit')")
+                cur.execute(f"DELETE FROM sqlite_sequence WHERE name IN ('{self.twitt_user}', 'twitt_twit')")
                 
             with Subtask('Committing and closing database', task):
                 cur.close()

@@ -7,7 +7,7 @@ from instrlib.event import Event
     
 class InstrumentationMapping:
 
-    def __init__(self, mapper : dict[str, Callable[[Event], list[Event] | Event | None]], ignore_other : bool = False):
+    def __init__(self, mapper : Dict[str, Callable[[Event], Union[list[Event], Event, None]]], ignore_other : bool = False):
         self.mapper       = mapper
         self.ignore_other = ignore_other
     
@@ -40,7 +40,7 @@ class PEP:
         mapping                 : Dict[Tuple[str, str], Callable[..., list[Event]]] = {},
         suppression_handlers    : Dict[Union[str, Tuple[str, ...]], Any]            = {}, 
         causation_handlers      : Dict[Union[str, Tuple[str, ...]], Any]            = {},
-        instrumentation_mapping : InstrumentationMapping | None                     = None,
+        instrumentation_mapping : Union[InstrumentationMapping, None]               = None,
     ):
         self.mapping : Dict[Tuple[str, str], Any] = {}
         if isinstance(mapping, dict):

@@ -101,7 +101,7 @@ class Scenario:
             with open(self.log_filename, 'a') as log_file:
                 try:
                     # print(' '.join(self.app_cmd))
-                    self.proc = Popen(self.app_cmd, stdin=PIPE,  stdout=log_file, stderr=STDOUT, text=True)
+                    self.proc = Popen(self.app_cmd, stdin=PIPE, stdout=log_file, stderr=STDOUT, text=True)
                     sleep(2)
                 except Exception as e:
                     print(f"An error occurred: {e}")
@@ -166,7 +166,6 @@ class Scenario:
                     session = self._random_user_session()
 
                     r = session.get(self.timeline_url)
-                    print(r.text)
                     assert(r.ok)
                     t = r.elapsed.total_seconds()
                 except requests.exceptions.RequestException as e:
@@ -209,7 +208,8 @@ from django.db import connection
 
 class Application:
 
-    app_cmd =  ["python3", "manage.py", "runserver", "127.0.0.1:8000", "--noreload"]
+    app_cmd =  ["python3", "manage.py", "runserver", "127.0.0.1:8000", "--noreload",
+                "--INSTRLIB_EXE=/home/franz/WhyEnf/whymon/bin/enfguard.exe"]
     database = "db.sqlite3"
 
     def start(self, policy):

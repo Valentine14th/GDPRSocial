@@ -30,6 +30,7 @@ def delete_handler(events):
 
 schema = Schema()
 schema.add('Use', [str, str])
+schema.add('Revoke', [str, str])
 schema.add('Consent', [str, str])
 schema.add('Request', [str])
 schema.add('Delete', [str])
@@ -56,6 +57,8 @@ def write_mapping(action):
 def input_mapping(action):
     if action.args[:3] == ('SetCookieConsentView', 'accept', 'true'):
         return Event('Consent', action.args[3], 'marketing')
+    elif action.args[:3] == ('SetCookieConsentView', 'decline', 'true'):
+        return Event('Revoke', action.args[3], 'marketing')
     elif action.args[:3] == ('DeleteAllView', 'delete', 'true'):
         return Event('Request', action.args[3])
     else:

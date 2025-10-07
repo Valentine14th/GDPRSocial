@@ -121,6 +121,6 @@ AUTH_USER_MODEL = "twitt.User"
 # Enforcement
 
 INSTRLIB_EXE = os.environ.get('INSTRLIB_EXE', '')
-INSTRLIB_FORMULA = os.environ.get('INSTRLIB_FORMULA', 'policies/consent.mfotl')
+INSTRLIB_FORMULA = os.environ.get('INSTRLIB_FORMULA', 'policies/gdpr.mfotl')
 INSTRLIB_SIG = os.environ.get('INSTRLIB_SIG', 'policies/consent.sig')
 INSTRLIB_LOG = os.environ.get('INSTRLIB_LOG', 'log')

@@ -74,13 +74,14 @@ class InstrumentORM(Instrument):
                             object.__setattr__(inst, field, value)
                     else: # 'write' mapped away -- suppress everything
                         for field in inst._meta.fields:
+                            field_name = field_name if isinstance(field_name, str) else field_name.name
                             value = self.invoke_handler(
                                 self.logger.pep.sup_graph,
                                 sup_events,
                                 self.logger.sup_enc,
                                 self.logger.pep.sup_event_map,
-                                object.__getattribute__(inst, field), *args, **kwargs)
-                            object.__setattr__(inst, field, value)
+                                object.__getattribute__(inst, field_name), *args, **kwargs)
+                            object.__setattr__(inst, field_name, value)
                 return x(inst, *args, **kwargs)
             else:
                 events = f(target, qualname, str(inst))

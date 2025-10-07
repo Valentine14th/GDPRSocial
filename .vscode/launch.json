@@ -20,7 +20,7 @@
             "args": [
               "runserver",
               "--noreload",
-              "--INSTRLIB_EXE=/home/franz/WhyEnf/whymon/bin/lifeboat.exe",
+              "--INSTRLIB_EXE=/home/franz/WhyEnf/whymon/bin/enfguard.exe",
               "--INSTRLIB_FORMULA=policies/gdpr.mfotl"
             ],
             "django": true,

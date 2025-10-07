@@ -248,7 +248,7 @@ INTERNAL_IPS = [
 
 CELERY_TASK_ALWAYS_EAGER = os.getenv("CELERY_TASK_ALWAYS_EAGER", "True") == "True"
 
-CELERY_BROKER_URL = os.getenv("CELERY_BROKER_URL")
+CELERY_BROKER_URL = os.getenv("CELERY_BROKER_URL", "redis://localhost:6379/0")
 CELERY_REDIS_SOCKET_TIMEOUT = 15
 
 # GeoIP
@@ -371,7 +371,7 @@ IPWARE_META_PRECEDENCE_ORDER = (
 
 # Enforcement
 
-INSTRLIB_EXE = "/home/franz/WhyEnf/whymon/bin/lifeboat.exe"
-INSTRLIB_FORMULA = "examples/gdpr.mfotl"
-INSTRLIB_SIG = "examples/gdpr.sig"
-INSTRLIB_LOG = "log"
+INSTRLIB_EXE = os.environ.get('INSTRLIB_EXE', '')
+INSTRLIB_FORMULA = os.environ.get('INSTRLIB_FORMULA', 'policies/consent.mfotl')
+INSTRLIB_SIG = os.environ.get('INSTRLIB_SIG', 'policies/consent.sig')
+INSTRLIB_LOG = os.environ.get('INSTRLIB_LOG', 'log')

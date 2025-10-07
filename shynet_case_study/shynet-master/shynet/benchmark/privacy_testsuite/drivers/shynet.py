@@ -20,7 +20,7 @@ class Scenario:
     consent_url = "http://127.0.0.1:8000/ingress/{}/consent/"
     service = "7407dd77a24f43629f7eadbabb8fbb8a"
 
-    def __init__(self, sc, app_cmd, database, policy, cwd="shynet"):
+    def __init__(self, sc, app_cmd, database, policy, cwd="."):
         self.sc = sc
         self.app_cmd = app_cmd
         self.database = database
@@ -93,7 +93,7 @@ class Scenario:
         with Task(pref, 'Starting Shynet Django application'):
             with open(self.log_filename, 'a') as log_file:
                 try:
-                    self.proc = Popen(self.app_cmd, cwd=self.cwd, stdin=PIPE,  stdout=log_file, stderr=STDOUT, text=True)
+                    self.proc = Popen(self.app_cmd, cwd=self.cwd, stdin=PIPE, stdout=log_file, stderr=STDOUT, text=True)
                     sleep(2)
                 except Exception as e:
                     print(f"An error occurred: {e}")
@@ -177,8 +177,8 @@ from django.db import connection
 
 class Application:
 
-    app_cmd =  ["python3", "manage.py", "runserver", "127.0.0.1:8000", "--noreload"]
-    database = "shynet/db.sqlite3"
+    app_cmd =  ["python3.9", "manage.py", "runserver", "127.0.0.1:8000", "--noreload"]
+    database = "db.sqlite3"
 
     def start(self, policy):
         """Function to be executed before running any scenarios"""
@@ -224,6 +224,7 @@ class Application:
                     Scenario('dashboard', self.app_cmd, self.database, policy, cwd=cwd),
                 ]
             else:
+                self.app_cmd.append("--INSTRLIB_EXE=/home/franz/WhyEnf/whymon/bin/enfguard.exe")
                 scenarios = [
                     Scenario('ingress', self.app_cmd, self.database, policy),
                     Scenario('dashboard', self.app_cmd, self.database, policy),
