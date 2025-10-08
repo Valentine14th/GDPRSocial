@@ -1,14 +1,18 @@
-# WhyEnf instrumentation library
-This repository contains the instrumentation library used to evaluate the enforcer WhyEnf. 
-### Setup
-1. download the WhyEnf enforcer from the following repository: https://github.com/runtime-enforcement/whyenf.git 
-2. specify the handlers and the mappings that invoke the handlers in the application
-3. import the mappings of handlers to the file ```runThreads.py``` 
-4. instrument the models and urlpatterns by specifying which actions you want to intercept 
-5. specify the enforcer, formula and signature when running ```manage.py```
+# Introduction
+This repository contains the instrumentation library used to specify
+a policy enforcement point (PEP) for Python web applications.
+It is tailored for batched policy decision points (PDPs), like EnfGuard.
 
-### evaluation of case study
-To run the MiniTwitter application case study example, see [MiniTwitter_case_study](https://gitlab.inf.ethz.ch/skrstic/proactive-enforcement-library/-/tree/main/miniTwitter_case_study?ref_type=heads)
+# Structure
 
+The repository is structured as follows:
+
+- `instrlib/`: Contains the instrumentation library code
+- `tests/`: Contains unit tests for the library
+- `*_case_study/`: Contains case studies showcasing the use of the library
+
+# Case Studies
+
+To run the case studies, see the README files in the respective directories.
 
 
