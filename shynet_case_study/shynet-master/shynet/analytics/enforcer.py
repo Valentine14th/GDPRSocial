@@ -39,11 +39,10 @@ def write_mapping(action):
     return Event('WriteData', action.args[6], action.args[1], action.args[2])
 
 def input_mapping(action):
-    print(action)
     if action.args[0] == 'ConsentView' and action.args[2] == "true":
-        return Event('ReceiveConsentOwner', action.args[3])
+        return Event('ReceiveConsent', action.args[1])
     elif action.args[0] == 'ConsentView' and action.args[1] == "session":
-        return Event('ReceiveConsent', action.args[3])
+        return Event('ReceiveConsentOwner', action.args[2])
     else:
         return None
 
