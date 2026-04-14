@@ -1,0 +1,22 @@
+<div id="special-actions" class="d-inline-flex flex-wrap gap-2 align-items-center small">
+    {% if request.user.is_authenticated %}
+    {% if accepted_cookie %}
+    <form method="post" action="{% url 'set_cookie_consent' %}" class="d-inline">
+        {% csrf_token %}
+        <button type="submit" name="decline" value="true" class="btn btn-link btn-sm p-0">Revoke marketing consent</button>
+        <input type="hidden" name="next" value="{{ request.path }}">
+    </form>
+    <span class="text-body-secondary">|</span>
+    {% else %}
+    <form method="post" action="{% url 'set_cookie_consent' %}" class="d-inline">
+        {% csrf_token %}
+        <button type="submit" name="accept" value="true" class="btn btn-link btn-sm p-0">Give marketing consent</button>
+        <input type="hidden" name="next" value="{{ request.path }}">
+    </form>
+    <span class="text-body-secondary">|</span>
+    {% endif %}
+    <a href="{% url 'gdpr_dashboard' %}" class="btn btn-link btn-sm p-0">My Data &amp; Privacy</a>
+    <span class="text-body-secondary">|</span>
+    <a href="{% url 'delete' %}?next={{ request.path }}" class="btn btn-link btn-sm p-0">Delete My Data</a>
+    {% endif %}
+</div>

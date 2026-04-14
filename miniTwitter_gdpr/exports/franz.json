@@ -1,0 +1,13 @@
+{
+  "username": "franz",
+  "first_name": null,
+  "last_name": null,
+  "email": null,
+  "twits": [
+    {
+      "content": "good mo",
+      "posted_on": "2026-04-14 15:05:34.842699+00:00"
+    }
+  ],
+  "following": []
+}

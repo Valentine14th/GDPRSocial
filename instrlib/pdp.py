@@ -16,7 +16,7 @@ from instrlib.event import TimedTuple
 
 class PDP(ABC):
 
-    def __init__(self, log_file : Union[str, None] = None):
+    def __init__(self, log_file : Union[str, None] = None, timer_state_file : Union[str, None] = None):
         self.log_file         : str     | None = log_file
         self.ocaml_proc       : Popen   | None = None
         self.timer_thread     : Thread  | None = None
@@ -24,9 +24,10 @@ class PDP(ABC):
         self.reader_thread    : Thread  | None = None
         self.pep              : PEP     | None = None
         self.write_prio       : PriorityQueue  = PriorityQueue()
-        self.timer            : Timer          = Timer()
+        self.timer            : Timer          = Timer(state_file=timer_state_file)
         self.termination_flag : Event          = Event()
         self.read_queue       : Queue          = Queue()
+        self.timer_state_file : str | None     = timer_state_file
         
     @abstractmethod
     def ts_bytes(self, stm : str, tsp : Union[float, None] = None, flag_q : bool = False) -> bytes:
@@ -80,7 +81,9 @@ class PDP(ABC):
 class EnfGuard(PDP):
 
     def __init__(self, exe : str, sig : str, formula : str, *args, **kwargs):
-        super(EnfGuard, self).__init__(*args, **kwargs)
+        self.func : str | None = kwargs.pop('func', None)
+        self.state_file : str | None = kwargs.pop('state_file', None)
+        super(EnfGuard, self).__init__(*args, timer_state_file = self.state_file, **kwargs)
         self.exe     : str = exe
         self.sig     : str = sig
         self.formula : str = formula
@@ -89,19 +92,24 @@ class EnfGuard(PDP):
         tsp = tsp if tsp is not None else time() * 1000
         tsp2 = str(int(tsp))
         if stm == '':
-            return b'@' + tsp2.encode() + b';'
+            return b'@' + tsp2.encode() + b';\n'
         elif flag_q:
-            return b'@' + tsp2.encode() + b' ' + stm.encode() + b'?'
+            return b'@' + tsp2.encode() + b' ' + stm.encode() + b'?\n'
         else:
-            return b'@' + tsp2.encode() + b' ' + str(stm).encode() + b';'
+            return b'@' + tsp2.encode() + b' ' + str(stm).encode() + b';\n'
     
     def command(self):
-        return [
+        command = [
             self.exe,
             '-sig',     self.sig,
             '-formula', self.formula,
             '-json',
         ]
+        if self.func is not None:
+            command += ['-func', self.func]
+        if self.state_file is not None:
+            command += ['-state', self.state_file]
+        return command
     
     def parse_events(self, input_string : str) -> Dict[str, Set[Tuple[str, ...]]]:
         event_pattern = r'(\w+)\(((?:[^()"]|"(?:[^"\\]|\\.)*")*)\)' #r'(\w+)\((.*?)\)'

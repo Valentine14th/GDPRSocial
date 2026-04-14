@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block title %}Profile{% endblock %}
+{% block content %}
+<div class="container" style="max-width:440px;">
+    <div class="card">
+        <div class="card-body text-center">
+            <div class="user-avatar mx-auto mb-3" style="width:72px;height:72px;font-size:2rem;">
+                <i class="bi bi-person"></i>
+            </div>
+            <h4>{{ user.first_name }} {{ user.last_name }}</h4>
+            <p class="text-body-secondary">@{{ user.username }}</p>
+            <hr>
+            <div class="text-start">
+                <div class="row mb-2">
+                    <div class="col-5 text-body-secondary">First Name</div>
+                    <div class="col-7 fw-medium">{{ user.first_name }}</div>
+                </div>
+                <div class="row mb-2">
+                    <div class="col-5 text-body-secondary">Last Name</div>
+                    <div class="col-7 fw-medium">{{ user.last_name }}</div>
+                </div>
+                <div class="row">
+                    <div class="col-5 text-body-secondary">Username</div>
+                    <div class="col-7 fw-medium">{{ user.username }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

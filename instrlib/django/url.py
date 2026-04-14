@@ -170,14 +170,14 @@ class InstrumentURL(Instrument):
         if supr_flag:
             self.invoke_handler(
                 self.logger.pep.sup_graph, 
-                self.sup_events, 
+                self.logger.sup_events, 
                 self.logger.sup_enc, 
                 self.logger.pep.sup_event_map, 
                 qualname, **kwargs)
         elif cause_flag:
             self.invoke_handler(
                 self.logger.pep.cau_graph, 
-                self.cau_events, 
+                self.logger.cau_events, 
                 self.logger.cau_enc, 
                 self.logger.pep.cau_event_map, 
                 qualname, **kwargs)
@@ -218,11 +218,11 @@ class InstrumentURL(Instrument):
                     events += Event('output', f'"{"redirect"}"', f'"{(response.redirect)}"',  f'"{response.additional_info["func"]}"', str(self.get_caller(request)), with_purpose = True).copies_with_purposes()
             else:
                 events = Event('output', qualname, 'response', request.body.decode(), str(self.get_caller(request)), with_purpose = True).copies_with_purposes()
-            cau_flag, sup_flag, self.cau_events, self.sup_events = self.send_events(events, qualname)
+            cau_flag, sup_flag, self.logger.cau_events, self.logger.sup_events = self.send_events(events, qualname)
             if sup_flag:
-                response = self.handler_output(self.sup_events, self.logger.pep.sup_event_map, request, response, qualname, *args, **kwargs)
+                response = self.handler_output(self.logger.sup_events, self.logger.pep.sup_event_map, request, response, qualname, *args, **kwargs)
             elif cau_flag:
-                response = self.handler_output(self.cau_events, self.logger.pep.cau_event_map, request, response, qualname, *args, **kwargs)
+                response = self.handler_output(self.logger.cau_events, self.logger.pep.cau_event_map, request, response, qualname, *args, **kwargs)
         return response
     
     def handler_output(self, events, mp, request, response, qualname, *args, **kwargs):
