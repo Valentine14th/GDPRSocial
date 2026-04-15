@@ -466,7 +466,7 @@ note "### Refinement to system events ###"
 
 rule "r_IsCompatibleWithPurpose"
     whenever
-        a = "post_twit" OR a = "view_Twit" or a = "edit_Twit" OR a = "view_User"
+        a = "post_twit" OR a = "view_Twit" or a = "edit_Twit" OR a = "view_User" OR a = "edit_PageVisit"
     refine
         IsCompatibleWithPurpose(a, "service")
         IsCompatibleWithPurpose(a, "personalized_ad")

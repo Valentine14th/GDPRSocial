@@ -48,11 +48,22 @@ class StaffRequiredMixin:
 class HomeView(LoginRequiredMixin, TemplateView):
     template_name = 'social/index.html'
 
+    @with_purpose('statistics')
+    def record_ad_impressions(self, ads):
+        """Record ad impressions for the given list of ads."""
+        for ad in ads:
+            try:
+                AdImpression.objects.create(ad=ad, user=self.request.user)
+            except Exception as e:
+                print(f"Cannot record ad impression for ad {ad.pk}: {e}")
+
     @with_purpose('personalized_ad')
     def generate_advertisement(self):
         """Return a list of recommended Ad objects using the TF-IDF recommender."""
         from twitt.views.ads import recommend_ads
-        return recommend_ads(self.request.user, n=3)
+        recommended_ads = recommend_ads(self.request.user, n=3)
+        self.record_ad_impressions(recommended_ads)
+        return recommended_ads
 
     def get_context_data(self, **kwargs):
         followed_users = list(
@@ -75,9 +86,6 @@ class HomeView(LoginRequiredMixin, TemplateView):
         recommended_ads = []
         if has_ad_consent:
             recommended_ads = self.generate_advertisement()
-            # Record an impression for each ad shown in the feed sidebar
-            for ad in recommended_ads:
-                AdImpression.objects.create(ad=ad, user=self.request.user)
 
         return {
             'title': 'Your GDPRSocial Home',
@@ -333,36 +341,3 @@ class SendMessageView(LoginRequiredMixin, View):
                 content=form.cleaned_data['content'])
             return redirect('inbox')
         return TemplateResponse(request, self.template_name, {'form': form})
-
-
-# =========================================================================
-#  Cookie & Delete
-# =========================================================================
-
-class SetCookieConsentView(View):
-    def post(self, request, *args, **kwargs):
-        next_url = request.POST.get('next', '/')
-        response = redirect(next_url)
-        if 'accept' in request.POST:
-            response.set_cookie('cookie_consent', 'true', max_age=60)
-        elif 'decline' in request.POST:
-            response.set_cookie('cookie_consent', 'false', max_age=60)
-        else:
-            return HttpResponseBadRequest("Invalid request")
-        return response
-
-
-class DeleteAllView(View):
-    template_name = 'social/delete.html'
-
-    def get(self, request, *args, **kwargs):
-        next_url = request.GET.get('next', '/')
-        return TemplateResponse(request, self.template_name, {'next': next_url})
-
-    def post(self, request, *args, **kwargs):
-        next_url = request.POST.get('next', '/')
-        if 'delete' in request.POST:
-            return redirect(next_url)
-        elif 'decline' in request.POST:
-            return redirect(next_url)
-        return TemplateResponse(request, self.template_name, {'next': next_url})

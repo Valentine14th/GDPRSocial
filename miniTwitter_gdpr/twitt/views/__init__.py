@@ -29,8 +29,6 @@ from twitt.views.social import (                       # noqa: F401
     RepostTwitView,
     InboxView,
     SendMessageView,
-    SetCookieConsentView,
-    DeleteAllView,
 )
 
 # -- gdpr -----------------------------------------------------------------

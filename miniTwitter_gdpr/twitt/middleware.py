@@ -7,6 +7,8 @@ import time
 
 from django.utils.deprecation import MiddlewareMixin
 
+from instrlib.django.purposes import with_purpose
+
 
 class PageVisitMiddleware(MiddlewareMixin):
     """Record a PageVisit row for each request/response cycle."""
@@ -21,7 +23,14 @@ class PageVisitMiddleware(MiddlewareMixin):
         path = request.path
         if any(path.startswith(p) for p in self.SKIP_PREFIXES):
             return response
-
+        try:
+            self.record_page_visit(request, response)
+        except Exception:
+            pass  # Never break the request pipeline for analytics
+        return response
+    
+    @with_purpose('statistics')
+    def record_page_visit(self, request, response):
         # Always record the page visit for aggregate platform stats.
         # Only associate the user when they have given statistics consent.
         user = getattr(request, 'user', None)
@@ -50,7 +59,7 @@ class PageVisitMiddleware(MiddlewareMixin):
         try:
             PageVisit.objects.create(
                 user=track_user,
-                path=path,
+                path=request.path,
                 method=request.method,
                 status_code=response.status_code,
                 referrer=(request.META.get('HTTP_REFERER', '') or '')[:1000],

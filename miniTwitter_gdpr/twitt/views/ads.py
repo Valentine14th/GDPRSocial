@@ -14,6 +14,7 @@ from django.views import View
 from django.views.generic import TemplateView
 
 from instrlib.django.custom_http import redirect
+from instrlib.django.purposes import with_purpose
 
 from twitt.models import Ad, AdImpression, AdClick, Twit, User
 from twitt.forms import AdForm
@@ -131,6 +132,7 @@ class AdListView(LoginRequiredMixin, TemplateView):
     """Show recommended ads to the user."""
     template_name = 'ads/ad_list.html'
 
+    @with_purpose('personalized_ad')
     def get_context_data(self, **kwargs):
         user = self.request.user
         ads = recommend_ads(user, n=5)
@@ -144,9 +146,11 @@ class AdCreateView(StaffRequiredMixin, View):
     """Staff can create a new ad."""
     template_name = 'ads/ad_create.html'
 
+    @with_purpose('personalized_ad')
     def get(self, request, *args, **kwargs):
         return TemplateResponse(request, self.template_name, {'form': AdForm()})
 
+    @with_purpose('personalized_ad')
     def post(self, request, *args, **kwargs):
         form = AdForm(request.POST)
         if form.is_valid():
@@ -162,6 +166,7 @@ class AdCreateView(StaffRequiredMixin, View):
 class AdClickView(LoginRequiredMixin, View):
     """Record an ad click and redirect to the ad URL."""
 
+    @with_purpose('personalized_ad')
     def get(self, request, pk, *args, **kwargs):
         from django.shortcuts import get_object_or_404
         ad = get_object_or_404(Ad, pk=pk)

@@ -10,6 +10,8 @@ from django.utils.timezone import now
 from django.views import View
 from django.views.generic import TemplateView
 
+from instrlib.django.purposes import with_purpose
+
 from twitt.models import (
     User, Twit, Follow, Like, Reply, Repost, DirectMessage,
     Ad, AdImpression, AdClick, PageVisit,
@@ -21,6 +23,7 @@ class UserStatsView(LoginRequiredMixin, TemplateView):
     """Personal statistics dashboard for a user."""
     template_name = 'statistics/user_stats.html'
 
+    @with_purpose('statistics')
     def get_context_data(self, **kwargs):
         user = self.request.user
         thirty_days_ago = now() - timedelta(days=30)
@@ -86,6 +89,7 @@ class AdminStatsView(StaffRequiredMixin, TemplateView):
     """Admin analytics dashboard with platform-wide statistics."""
     template_name = 'statistics/admin_stats.html'
 
+    @with_purpose('statistics')
     def get_context_data(self, **kwargs):
         thirty_days_ago = now() - timedelta(days=30)
         seven_days_ago = now() - timedelta(days=7)
@@ -202,6 +206,7 @@ class AdAnalyticsView(StaffRequiredMixin, View):
     """Detailed per-ad analytics page."""
     template_name = 'statistics/ad_analytics.html'
 
+    @with_purpose('statistics')
     def get(self, request, pk, *args, **kwargs):
         from django.shortcuts import get_object_or_404
         ad = get_object_or_404(Ad, pk=pk)

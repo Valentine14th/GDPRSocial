@@ -11,7 +11,8 @@ if __name__ == "__main__":
         django.setup()
         from twitt.models import (Follow, Twit, ActivityLog, AdminClaim,
                                   ConsentRecord, DataRestriction,
-                                  GDPRNotification, GDPRRequest)
+                                  GDPRNotification, GDPRRequest, AdImpression, 
+                                  AdClick, PageVisit)
         Follow.objects.all().delete()
         Twit.objects.all().delete()
         ActivityLog.objects.all().delete()
@@ -20,6 +21,9 @@ if __name__ == "__main__":
         DataRestriction.objects.all().delete()
         GDPRNotification.objects.all().delete()
         GDPRRequest.objects.all().delete()
+        AdImpression.objects.all().delete()
+        AdClick.objects.all().delete()
+        PageVisit.objects.all().delete()
         print("Cleaned all application tables.")
 
     if "runserver" in sys.argv:

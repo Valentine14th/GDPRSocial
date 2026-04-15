@@ -9,9 +9,9 @@ from django.urls import path, include # type: ignore
 
 from .views import (
 	# Social / core
-	DeleteAllView, SignUpView, FollowUserView, custom_logout, AccountProfileView,
+	SignUpView, FollowUserView, custom_logout, AccountProfileView,
 	PostTwitView, FollowListView, EditTwitView, HomeView, MyTwitsView,
-	delete_twit, SetCookieConsentView,
+	delete_twit,
 	TwitDetailView, LikeTwitView, UnlikeTwitView, PostReplyView,
 	RepostTwitView, InboxView, SendMessageView,
 	# GDPR user views
@@ -60,10 +60,6 @@ urlpatterns = [
 	# ── Direct messages ──────────────────────────────────────────────
 	path('messages/', InboxView.as_view(), name='inbox'),
 	path('messages/send/', SendMessageView.as_view(), name='send_message'),
-
-	# ── Cookie / Delete ──────────────────────────────────────────────
-	path('set-cookie-consent/', SetCookieConsentView.as_view(), name='set_cookie_consent'),
-	path('delete/', DeleteAllView.as_view(), name='delete'),
 
 	# ── GDPR user-facing routes ──────────────────────────────────────
 	path('gdpr/', GDPRDashboardView.as_view(), name='gdpr_dashboard'),

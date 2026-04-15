@@ -230,8 +230,7 @@ def personal_data_copy_handler(*args, **kwargs):
                 # ── consent records ──────────────────────────────────
                 'consent_records': [
                     {'purpose': cr.purpose, 'is_active': cr.is_active,
-                     'created_at': str(cr.created_at),
-                     'updated_at': str(cr.updated_at)}
+                     'created_at': str(cr.created_at)}
                     for cr in ConsentRecord.objects.filter(user=u)
                 ],
 
@@ -252,7 +251,7 @@ def personal_data_copy_handler(*args, **kwargs):
                 # ── page visits ──────────────────────────────────────
                 'page_visits': [
                     {'path': pv.path, 'method': pv.method,
-                     'visited_at': str(pv.visited_at)}
+                     'visited_at': str(pv.created_at)}
                     for pv in PageVisit.objects.filter(user=u)
                 ],
             }

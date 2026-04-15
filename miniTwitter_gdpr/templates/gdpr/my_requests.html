@@ -22,7 +22,7 @@
                         {% else %}<span class="badge bg-secondary">{{ r.get_status_display }}</span>{% endif %}
                     </td>
                     <td class="text-body-secondary">{{ r.created_at|date:"Y-m-d H:i" }}</td>
-                    <td>{{ r.response_text|default:"—" }}
+                    <td>{{ r.response_text|default:"—"|safe }}
                         {% if r.response_file %}<br><a href="{{ r.response_file.url }}" class="btn btn-sm btn-outline-primary mt-1"><i class="bi bi-download me-1"></i>Download data</a>{% endif %}
                     </td>
                 </tr>
