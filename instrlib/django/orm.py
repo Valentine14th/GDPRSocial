@@ -130,12 +130,16 @@ class InstrumentORM(Instrument):
                     object.__getattribute__(self, 'filter_check'))
             if sup_flag:
                 # Can only have suppressed 'read' events; find out which items need to be removed
-                if 'read' in instr.logger.sup_enc: # 'read' not mapped away -- precise suppression
-                    assert('read' in instr.logger.sup_enc)
-                    bad_pks = {int(t[2]) for t in instr.logger.sup_enc['read']}
-                    return [obj for obj in objects if obj.pk not in bad_pks]
-                else:
-                    return [] # 'read' mapped away -- suppress everything
+                filtered_objects = []
+                for obj in objects:
+                    obj_str = str(object.__getattribute__(obj, 'pk'))
+                    events = f(qualname, name, obj_str, instr.info(obj))
+                    for event in events:
+                        if event.args in instr.logger.sup_enc.get(event.name, []):
+                            break
+                    else:   
+                        filtered_objects.append(obj)
+                return filtered_objects
             else:
                 return objects
         @classmethod

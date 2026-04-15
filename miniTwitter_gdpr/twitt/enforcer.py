@@ -40,7 +40,7 @@ def _active_purposes(username: str) -> list[str]:
     """Return the list of purposes the user has currently consented to."""
     from twitt.models import ConsentRecord
     purposes = list(
-        ConsentRecord.objects.filter(user__username=username, is_active=True)
+        ConsentRecord.objects.filter(user__username=username)
         .values_list('purpose', flat=True)
     )
     return purposes + ['service']
@@ -154,19 +154,107 @@ def contains_handler(*args, **kwargs):
 
 def personal_data_copy_handler(*args, **kwargs):
     """Create JSON export(s) for PersonalDataCopy events and return their file paths."""
-    from twitt.models import User, Twit, Follow
+    from twitt.models import (
+        User, Twit, Follow, Like, Reply, Repost, DirectMessage,
+        ConsentRecord, Ad, AdImpression, AdClick, PageVisit,
+    )
     export_paths: list[str] = []
     for pa in _extract_events(args).get('PersonalDataCopy', []):
         fid, ds = str(pa[0]), str(pa[1])
         try:
             u = User.objects.get(username=ds)
             data = {
-                'username': u.username, 'first_name': u.first_name,
-                'last_name': u.last_name, 'email': u.email,
-                'twits': [{'content': t.content, 'posted_on': str(t.posted_on)}
-                          for t in Twit.objects.filter(author=u)],
-                'following': list(Follow.objects.filter(follower=u)
-                                  .values_list('following__username', flat=True)),
+                # ── account ──────────────────────────────────────────
+                'username': u.username,
+                'first_name': u.first_name,
+                'last_name': u.last_name,
+                'email': u.email,
+                'date_joined': str(u.date_joined),
+                'last_login': str(u.last_login),
+
+                # ── tweets ───────────────────────────────────────────
+                'twits': [
+                    {'id': str(t.pk), 'content': t.content,
+                     'posted_on': str(t.posted_on)}
+                    for t in Twit.objects.filter(author=u)
+                ],
+
+                # ── social graph ─────────────────────────────────────
+                'following': list(
+                    Follow.objects.filter(follower=u)
+                    .values_list('following__username', flat=True)
+                ),
+                'followers': list(
+                    Follow.objects.filter(following=u)
+                    .values_list('follower__username', flat=True)
+                ),
+
+                # ── likes ────────────────────────────────────────────
+                'likes_given': [
+                    {'twit_id': str(lk.twit_id), 'created_at': str(lk.created_at)}
+                    for lk in Like.objects.filter(user=u)
+                ],
+                'likes_received': [
+                    {'twit_id': str(lk.twit_id),
+                     'liked_by': lk.user.username,
+                     'created_at': str(lk.created_at)}
+                    for lk in Like.objects.filter(twit__author=u)
+                ],
+
+                # ── replies ──────────────────────────────────────────
+                'replies': [
+                    {'id': str(r.pk), 'parent_twit_id': str(r.parent_twit_id),
+                     'content': r.content, 'created_at': str(r.created_at)}
+                    for r in Reply.objects.filter(author=u)
+                ],
+
+                # ── reposts ──────────────────────────────────────────
+                'reposts': [
+                    {'original_twit_id': str(rp.original_twit_id),
+                     'message': rp.message, 'created_at': str(rp.created_at)}
+                    for rp in Repost.objects.filter(user=u)
+                ],
+
+                # ── direct messages ──────────────────────────────────
+                'direct_messages_sent': [
+                    {'recipient': dm.recipient.username,
+                     'content': dm.content, 'created_at': str(dm.created_at)}
+                    for dm in DirectMessage.objects.filter(sender=u)
+                ],
+                'direct_messages_received': [
+                    {'sender': dm.sender.username,
+                     'content': dm.content, 'created_at': str(dm.created_at)}
+                    for dm in DirectMessage.objects.filter(recipient=u)
+                ],
+
+                # ── consent records ──────────────────────────────────
+                'consent_records': [
+                    {'purpose': cr.purpose, 'is_active': cr.is_active,
+                     'created_at': str(cr.created_at),
+                     'updated_at': str(cr.updated_at)}
+                    for cr in ConsentRecord.objects.filter(user=u)
+                ],
+
+                # ── ad interactions ──────────────────────────────────
+                'ad_impressions': [
+                    {'ad_title': imp.ad.title,
+                     'created_at': str(imp.created_at)}
+                    for imp in AdImpression.objects.filter(user=u)
+                                           .select_related('ad')
+                ],
+                'ad_clicks': [
+                    {'ad_title': clk.ad.title,
+                     'created_at': str(clk.created_at)}
+                    for clk in AdClick.objects.filter(user=u)
+                                      .select_related('ad')
+                ],
+
+                # ── page visits ──────────────────────────────────────
+                'page_visits': [
+                    {'path': pv.path, 'method': pv.method,
+                     'visited_at': str(pv.visited_at)}
+                    for pv in PageVisit.objects.filter(user=u)
+                ],
             }
             d = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'exports')
             os.makedirs(d, exist_ok=True)
@@ -175,7 +263,8 @@ def personal_data_copy_handler(*args, **kwargs):
                 json.dump(data, f, indent=2, default=str)
             export_paths.append(fp)
             print(f"[GDPR] PersonalDataCopy → {fp}")
-        except User.DoesNotExist: pass
+        except User.DoesNotExist:
+            pass
     return export_paths
 
 
@@ -204,7 +293,7 @@ def inform_handler(*args, **kwargs):
     for ia in events.get('Inform', []):
         ds, decl_id = str(ia[1]), str(ia[2])
         texts = set(_declarations.get(decl_id, {}).get('text', []))
-        text = '\n'.join(texts) if texts else f'[Declaration {decl_id}]'
+        text = '<br>'.join(sorted(texts)) if texts else f'[Declaration {decl_id}]'
         try:
             GDPRNotification.objects.create(
                 user=User.objects.get(username=ds),
@@ -632,7 +721,7 @@ def input_mapping(action):
     # ── Admin Lift Restriction ──
     if v == 'AdminLiftRestrictionView' and k == 'submit' and val == 'true':
         r = _get_request()
-        if r: return Event('LiftRestriction', 'Minitwit, Inc.',
+        if r: return Event('LiftRestriction', 'GDPRSocial, Inc.',
                            r.POST.get('data_id', ''), r.POST.get('request_id', ''))
 
     # ── Admin Send Data ──

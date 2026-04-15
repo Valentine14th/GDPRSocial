@@ -18,7 +18,7 @@ def info_user(user):
 		return ""
 
 @InstrumentORM(logger, 
-	           {"User.first_name", "User.last_name", "User.is_staff", "User.email", "User.save", "User.last_login"},
+	           {"User.first_name", "User.last_name", "User.email", "User.save", "User.last_login"},
 	           info = info_user, events = {'read', 'write', 'execute'})
 class User(AbstractUser):
 	
@@ -191,3 +191,110 @@ class ConsentRecord(models.Model):
 
 	class Meta:
 		unique_together = ('user', 'purpose', 'special_category')
+
+
+# =========================================================================
+# Social-interaction models (NOT instrumented by InstrumentORM)
+# =========================================================================
+
+class Like(models.Model):
+	"""A user 'likes' a twit."""
+	user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='likes')
+	twit = models.ForeignKey(Twit, on_delete=models.CASCADE, related_name='likes')
+	created_at = models.DateTimeField(default=now)
+
+	class Meta:
+		unique_together = ('user', 'twit')
+
+	def __str__(self):
+		return f"{self.user} ♥ {self.twit_id}"
+
+
+class Reply(models.Model):
+	"""A reply (answer) to an existing twit."""
+	id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+	parent = models.ForeignKey(Twit, on_delete=models.CASCADE, related_name='replies')
+	author = models.ForeignKey(User, on_delete=models.CASCADE, related_name='reply_set')
+	content = models.CharField(max_length=280)
+	created_at = models.DateTimeField(default=now)
+
+
+class Repost(models.Model):
+	"""A repost (retweet) of an existing twit, optionally with a message."""
+	id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+	original = models.ForeignKey(Twit, on_delete=models.CASCADE, related_name='reposts')
+	user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='reposts')
+	message = models.CharField(max_length=280, blank=True, default='')
+	created_at = models.DateTimeField(default=now)
+
+
+class DirectMessage(models.Model):
+	"""A private direct message between two users."""
+	sender = models.ForeignKey(User, on_delete=models.CASCADE, related_name='sent_messages')
+	recipient = models.ForeignKey(User, on_delete=models.CASCADE, related_name='received_messages')
+	content = models.TextField(max_length=1000)
+	is_read = models.BooleanField(default=False)
+	created_at = models.DateTimeField(default=now)
+
+	class Meta:
+		ordering = ['-created_at']
+
+
+# =========================================================================
+# Advertising models
+# =========================================================================
+
+class Ad(models.Model):
+	"""An advertisement created by an admin."""
+	title = models.CharField(max_length=200)
+	body = models.TextField()
+	url = models.URLField(blank=True, default='')
+	embedding = models.JSONField(default=list, blank=True,
+		help_text='Precomputed embedding vector (list of floats)')
+	is_active = models.BooleanField(default=True)
+	created_by = models.ForeignKey(User, on_delete=models.CASCADE, related_name='created_ads')
+	created_at = models.DateTimeField(default=now)
+
+	def __str__(self):
+		return self.title
+
+
+class AdImpression(models.Model):
+	"""Records that an ad was shown to a user."""
+	ad = models.ForeignKey(Ad, on_delete=models.CASCADE, related_name='impressions')
+	user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='ad_impressions')
+	created_at = models.DateTimeField(default=now)
+
+
+class AdClick(models.Model):
+	"""Records that a user clicked on an ad."""
+	ad = models.ForeignKey(Ad, on_delete=models.CASCADE, related_name='clicks')
+	user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='ad_clicks')
+	created_at = models.DateTimeField(default=now)
+
+
+# =========================================================================
+# Statistics / analytics models
+# =========================================================================
+
+class PageVisit(models.Model):
+	"""Tracks page visits for analytics (subject to consent)."""
+	user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='page_visits',
+							 null=True, blank=True)
+	path = models.CharField(max_length=500)
+	method = models.CharField(max_length=10, default='GET')
+	status_code = models.PositiveSmallIntegerField(default=200)
+	referrer = models.CharField(max_length=1000, blank=True, default='')
+	user_agent = models.CharField(max_length=500, blank=True, default='')
+	session_key = models.CharField(max_length=40, blank=True, default='')
+	ip_hash = models.CharField(max_length=64, blank=True, default='',
+		help_text='SHA-256 hash of client IP for anonymous analytics')
+	response_time_ms = models.PositiveIntegerField(default=0,
+		help_text='Approximate server response time in milliseconds')
+	created_at = models.DateTimeField(default=now)
+
+	class Meta:
+		indexes = [
+			models.Index(fields=['path', 'created_at']),
+			models.Index(fields=['user', 'created_at']),
+		]

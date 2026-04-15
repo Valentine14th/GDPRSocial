@@ -27,28 +27,26 @@ urlpatterns = [
 ]
 
 to_instrument = {
-    "twitt.views.SetCookieConsentView",
-    "twitt.views.DeleteAllView",
     # GDPR user views
-    "twitt.views.ConsentManagementView",
-    "twitt.views.SpecialConsentView",
-    "twitt.views.RequestAccessView",
-    "twitt.views.RequestRectificationView",
-    "twitt.views.ContestAccuracyView",
-    "twitt.views.RequestObjectionView",
-    "twitt.views.RequestErasureView",
-    "twitt.views.RequestPortabilityView",
-    "twitt.views.RequestRestrictionView",
-    "twitt.views.RequestRecipientInfoView",
-    "twitt.views.RequestFurtherCopyView",
+    "twitt.views.gdpr.ConsentManagementView",
+    "twitt.views.gdpr.SpecialConsentView",
+    "twitt.views.gdpr.RequestAccessView",
+    "twitt.views.gdpr.RequestRectificationView",
+    "twitt.views.gdpr.ContestAccuracyView",
+    "twitt.views.gdpr.RequestObjectionView",
+    "twitt.views.gdpr.RequestErasureView",
+    "twitt.views.gdpr.RequestPortabilityView",
+    "twitt.views.gdpr.RequestRestrictionView",
+    "twitt.views.gdpr.RequestRecipientInfoView",
+    "twitt.views.gdpr.RequestFurtherCopyView",
     # Data collection views
-    "twitt.views.SignUpView",
-    "twitt.views.PostTwitView",
-    "twitt.views.FollowUserView",
+    "twitt.views.social.SignUpView",
+    "twitt.views.social.PostTwitView",
+    "twitt.views.social.FollowUserView",
     # Admin views
-    "twitt.views.AdminClaimView",
-    "twitt.views.AdminLiftRestrictionView",
-    "twitt.views.AdminSendDataView",
+    "twitt.views.admin.AdminClaimView",
+    "twitt.views.admin.AdminLiftRestrictionView",
+    "twitt.views.admin.AdminSendDataView",
 }
 
 urlpatterns = InstrumentURL(logger, to_instrument, events = {'input'})(urlpatterns)

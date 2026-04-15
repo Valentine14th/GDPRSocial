@@ -386,7 +386,7 @@ assume false IsLegitimateActivity
     """We never claim a legitimate activity with respect to a controller with a political, philosophical, religious, or trade union aim."""
 
 assume true IsOfferOfInformationSocietyServices
-    """Minitwit, Inc. provides information society services."""
+    """GDPRSocial, Inc. provides information society services."""
 
 assume true IsReasonForRequestExtension
     """Irrelevant since we never extend requests."""
@@ -466,7 +466,7 @@ note "### Refinement to system events ###"
 
 rule "r_IsCompatibleWithPurpose"
     whenever
-        a = "post_twit" OR a = "view_Twit" or a = "edit_Twit"
+        a = "post_twit" OR a = "view_Twit" or a = "edit_Twit" OR a = "view_User"
     refine
         IsCompatibleWithPurpose(a, "service")
         IsCompatibleWithPurpose(a, "personalized_ad")
@@ -484,26 +484,26 @@ rule "r_CheckNotChild"
     whenever
         true
     refine
-        CheckNotChild("Minitwit, Inc.", ds)
+        CheckNotChild("GDPRSocial, Inc.", ds)
 
 rule "r_ContestsAccuracy"
     whenever
         ContestAccuracy(ds, d, d')
     refine
-        Request(ds, "", "Minitwit, Inc.")
+        Request(ds, "", "GDPRSocial, Inc.")
         ContestsAccuracy("", d, d')
 
 rule "r_DataProcessing"
     whenever
         (EXISTS ds'. Read(d, ds, a, p, ds')) OR (EXISTS ds'. Write(d, ds, a, p, ds')) OR Collect(a, d, ds, p)
     refine
-        DataProcessing("Minitwit, Inc.", "Minitwit, Inc.", a, d)
+        DataProcessing("GDPRSocial, Inc.", "GDPRSocial, Inc.", a, d)
 
 rule "r_DataReview"
     whenever
         DailyErasureReview(d)
     refine
-        DataReview("Minitwit, Inc.", d)
+        DataReview("GDPRSocial, Inc.", d)
 
 rule "r_Disclose"
     whenever
@@ -515,19 +515,19 @@ rule "r_GiveConsent"
     whenever
         Consent(ds, p) OR (EXISTS sp. SpecialConsent(ds, p, sp))
     refine
-        GiveConsent(ds, p, "Minitwit, Inc.")
+        GiveConsent(ds, p, "GDPRSocial, Inc.")
 
 rule "r_GiveSpecialConsent"
     whenever
         SpecialConsent(ds, p, sp)
     refine
-        GiveSpecialConsent(ds, p, "Minitwit, Inc.", sp)
+        GiveSpecialConsent(ds, p, "GDPRSocial, Inc.", sp)
 
 rule "r_IsRectificationRequest"
     whenever
         RequestRectification(ds, d, d', rq)
     refine
-        Request(ds, rq, "Minitwit, Inc.")
+        Request(ds, rq, "GDPRSocial, Inc.")
         IsRectificationRequest(rq, d, d')
         HasInaccuracy(d)
 
@@ -553,7 +553,7 @@ rule "r_HasRegularContact"
     whenever
         true
     refine
-        HasRegularContact(d, "Minitwit, Inc.")
+        HasRegularContact(d, "GDPRSocial, Inc.")
 
 rule "r_HasSecurityMeasuresDeclaration"
     whenever
@@ -572,13 +572,13 @@ rule "r_IsAbleToDemonstrateConsent"
     whenever
         ONCE Consent(ds, p)
     refine
-        IsAbleToDemonstrateConsent("Minitwit, Inc.", ds, p)
+        IsAbleToDemonstrateConsent("GDPRSocial, Inc.", ds, p)
 
 rule "r_IsAccessRequest"
     whenever
         RequestAccess(ds, rq)
     refine
-        Request(ds, rq, "Minitwit, Inc.")
+        Request(ds, rq, "GDPRSocial, Inc.")
         IsAccessRequest(rq)
 
 rule "r_IsAccurate"
@@ -591,7 +591,7 @@ rule "r_IsAccurate"
 rule "r_IsAutomatedDecision"
     whenever
         Declaration(d)
-        HasText(d, "We use the content of the page shown to the user to display personalized advertisement")
+        HasText(d, "<h6>Automated decision-making</h6><p>We use the content of your latest posts to display personalized advertisement. No human review is involved in this decision.</p>")
     refine
         IsAutomatedDecision(d)
 
@@ -607,7 +607,7 @@ observable causable event NoteCategory
 rule "r_IsCategory"
     whenever
         Declaration(d)
-        HasText(d, "Some of the collected data belongs to the following special category: " + string_of_category(cat))
+        HasText(d, "<h6>Special categories of personal data</h6><p>Some of the personal data we process belongs to the following special category as defined in Article 9 GDPR: " + string_of_category(cat) + ".</p>")
         NoteCategory(cat)	
     refine
         IsCategory(d, cat)
@@ -628,7 +628,7 @@ observable causable event NoteRequest
 rule "r_IsComplaintStatement"
     whenever
         Declaration(d)
-        HasText(d, "You have a right to lodge a complaint with the National DPA regarding request " + string_of_request(rq) + ".")
+        HasText(d, "<h6>Right to lodge a complaint</h6><p>You have the right to lodge a complaint with the competent National Data Protection Authority regarding request " + string_of_request(rq) + ". You may do so without prejudice to any other administrative or judicial remedy.</p>")
         NoteRequest(rq)	
     refine
         IsComplaintStatement(d, rq)
@@ -639,7 +639,7 @@ observable causable event NoteEntity
 rule "r_IsContactDetailsOfDataProtectionOfficer"
     whenever
         Declaration(d)
-        HasText(d, "You can contact our data protection officer at: " + string_of_entity(c) + ".")
+        HasText(d, "<h6>Contact details of the Data Protection Officer</h6><p>You can contact our Data Protection Officer at: " + string_of_entity(c) + ". The DPO can be reached for any queries related to the processing of your personal data or the exercise of your rights.</p>")
         NoteEntity(c)
     refine
         IsContactDetailsOfDataProtectionOfficer(d, c)
@@ -654,7 +654,7 @@ observable causable event NoteDS
 rule "r_IsDSSource"
     whenever
         Declaration(d)
-        HasText(d, "We have collected this data from " + string_of_ds(ds))
+        HasText(d, "<h6>Source of your personal data</h6><p>We have collected this personal data from " + string_of_ds(ds) + ".</p>")
         NoteDS(ds)
     refine
         IsDSSource(d, ds)
@@ -662,21 +662,21 @@ rule "r_IsDSSource"
 rule "r_IsDataProcessingNotOngoing"
     whenever
         Declaration(d)
-        HasText(d, "We are not currently processing your data.")
+        HasText(d, "<h6>Processing status</h6><p>We are not currently processing your personal data.</p>")
     refine
         IsDataProcessingNotOngoing(d)
 	
 rule "r_IsDataProcessingOngoing"
     whenever
         Declaration(d)
-        HasText(d, "We are currently processing your data.")
+        HasText(d, "<h6>Processing status</h6><p>We are currently processing your personal data. You may exercise your rights regarding this processing as described in the applicable privacy notice.</p>")
     refine
         IsDataProcessingOngoing(d)
 
 rule "r_IsDataProcessingOfficer"
     whenever
-        c = "Minitwit, Inc."
-        c' = "dpo@minitwit-inc.com"
+        c = "GDPRSocial, Inc."
+        c' = "dpo@gdprsocial-inc.com"
     refine
         IsDataProtectionOfficer(c, c')
 
@@ -690,12 +690,12 @@ rule "r_IsDirectTransmissionFeasible"
     whenever
         true
     refine
-        IsDirectTransmissionFeasible("Minitwit, Inc.", "Othertwit, Inc.")
+        IsDirectTransmissionFeasible("GDPRSocial, Inc.", "Othertwit, Inc.")
 
 rule "r_IsIdentityOfControllerOrRepresentative"
     whenever
         Declaration(d)
-        HasText(d, "The controller is " + string_of_entity(c))
+        HasText(d, "<h6>Identity of the controller</h6><p>The controller responsible for the processing of your personal data is " + string_of_entity(c) + ".</p>")
         NoteEntity(c)
     refine
         IsIdentityOfControllerOrRepresentative(d, c)
@@ -707,13 +707,26 @@ function string_of_legal_basis(
 causable observable event NoteLegalBasis
     b : legal_basis
 
+observable causable event NotePurpose
+    p : purpose
+
 rule "r_IsLegalBasisOfProcessing"
     whenever
         Declaration(d)
-        HasText(d, "The legal basis of the processing is Article " + string_of_legal_basis(b) + " GDPR.")
-        NoteLegalBasis(b)	
+        HasText(d, "<h6>Legal basis for the processing: Article " + string_of_legal_basis(b) + "</h6><p>We rely on Article " + string_of_legal_basis(b) + " of the General Data Protection Regulation (GDPR) as a legal basis to process your personal data.</p>")
+        NoteLegalBasis(b)
     refine
         IsLegalBasisOfProcessing(d, b)
+
+rule "r_IsPurposeOfProcessing"
+    whenever
+        Declaration(d)
+        p = "service" IMPLIES HasText(d, "<h6>Processing for strictly necessary purposes</h6><p>We process your data to provide GDPRSocial's essential functionality.</p>")
+        p = "personalized_ad" IMPLIES HasText(d, "<h6>Processing for advertisement purposes</h6><p>We process your data to show you personalized advertisement.</p>")
+        p = "statistics" IMPLIES HasText(d, "<h6>Processing for statistical purposes</h6><p>We process your data to generate website statistics and analytics.</p>")
+        NotePurpose(p)	
+    refine
+        IsPurposeOfProcessing(d, p)
 
 rule "r_IsLegitimate"
     whenever
@@ -731,7 +744,7 @@ causable observable event NoteInterest
 rule "r_IsLegitimateInterest"
     whenever
         Declaration(d)
-        HasText(d, string_of_entity(e) + " claims the following legitimate interest: " + string_of_interest(i) + ".")
+        HasText(d, "<h6>Legitimate interest</h6><p>" + string_of_entity(e) + " relies on the following legitimate interest as the legal basis for processing your personal data: " + string_of_interest(i) + ". You have the right to object to processing based on legitimate interest at any time.</p>")
         NoteEntity(e)	
         NoteInterest(i)	
     refine
@@ -742,7 +755,7 @@ rule "r_IsNecessaryForLegitimateInterest"
         (EXISTS ds'. Read(d, ds, a, p, ds')) OR (EXISTS ds'. Write(d, ds, a, p, ds')) OR Collect(a, d, ds, p)
         p = "service"
     refine
-        IsNecessaryForLegitimateInterest(a, "Minitwit, Inc.", "Providing the service and performing Minitwit's normal operations.")
+        IsNecessaryForLegitimateInterest(a, "GDPRSocial, Inc.", "Providing the service and performing GDPRSocial's normal operations.")
 
 rule "no_new_purpose"
     whenever
@@ -766,23 +779,10 @@ rule "r_IsOverriddenByDataSubjectInterests"
     refine
         IsOverriddenByDataSubjectInterests(c, i, ds)
 
-observable causable event NotePurpose
-    p : purpose
-
-rule "r_IsPurposeOfProcessing"
-    whenever
-        Declaration(d)
-        NotePurpose(p)	
-        p = "service" IMPLIES HasText(d, "The purpose of processing is: providing Minitwit's essential functionality ('service').")
-        p = "personalized_ad" IMPLIES HasText(d, "The purpose of processing is: personalized advertisement ('personalize_ad').")
-        p = "statistics" IMPLIES HasText(d, "The purpose of processing is: website statistics and analytics ('statistics')")
-    refine
-        IsPurposeOfProcessing(d, p)
-
 rule "r_IsRecipient"
     whenever
         Declaration(d)
-        HasText(d, "We intend to share your data with the following entity: " + string_of_entity(e))
+        HasText(d, "<h6>Recipients of your personal data</h6><p>We intend to share your personal data with the following entity: " + string_of_entity(e) + ".</p>")
         NoteEntity(e)	
     refine
         IsRecipient(d, e)
@@ -790,7 +790,7 @@ rule "r_IsRecipient"
 rule "r_IsRecipientCategory"
     whenever
         Declaration(d)
-        HasText(d, "We intend to share your data with the following categories of entities:  " + string_of_entity(e))
+        HasText(d, "<h6>Categories of recipients</h6><p>We intend to share your personal data with the following categories of entities: " + string_of_entity(e) + ".</p>")
         NoteEntity(e)
     refine
         IsRecipientCategory(d, e)
@@ -805,7 +805,7 @@ observable causable event NoteData
 rule "r_IsRestrictionToBeLifted"
     whenever
         Declaration(d)
-        HasText(d, "The restriction on data " + string_of_data(data) + " due to request " + string_of_request(rq) + " is to be lifted.")
+        HasText(d, "<h6>Lifting of processing restriction</h6><p>The restriction on the processing of data " + string_of_data(data) + ", imposed in response to request " + string_of_request(rq) + ", is to be lifted. Processing of the concerned data may resume from this point.</p>")
         NoteData(data)
         NoteRequest(rq)
     refine
@@ -814,21 +814,21 @@ rule "r_IsRestrictionToBeLifted"
 rule "r_IsRightToLodgeComplaint"
     whenever
         Declaration(d)
-        HasText(d, "You have a right to lodge a complaint with the National DPA.")
+        HasText(d, "<h6>Right to lodge a complaint</h6><p>You have the right to lodge a complaint with the competent National Data Protection Authority if you consider that the processing of your personal data infringes the GDPR, without prejudice to any other administrative or judicial remedy.</p>")
     refine
         IsRightToLodgeComplaint(d)
 
 rule "r_IsRightToWithdrawConsent"
     whenever
         Declaration(d)
-        HasText(d, "You have the right to withdraw consent at any time.")
+        HasText(d, "<h6>Right to withdraw consent</h6><p>You have the right to withdraw consent for processing your data at any time.</p>")
     refine
         IsRightToWithdrawConsent(d)
 
 rule "r_IsRights"
     whenever
         Declaration(d)
-        HasText(d, "You have the right to request from the controller to access, rectify, erase, or restrict the processing of any personal data we hold. You have the right to obtain a copy of your data in a machine-readable format to be easily ported to a different provider. You have the right to object to automated decision-making, including profiling.")
+        HasText(d, "<h6>Your rights as a data subject</h6><ul><li>You have the right to request access to, rectification of, or erasure of your personal data, or restriction of processing (Articles 15–18 GDPR).</li><li>You have the right to receive your personal data in a structured, commonly used, and machine-readable format and to transmit it to another controller (right to data portability, Article 20 GDPR).</li><li>You have the right to object to automated decision-making, including profiling (Article 22 GDPR).</li></ul>")
     refine
         IsRights(d)
 
@@ -836,7 +836,7 @@ rule "r_IsSME"
     whenever
         true
     refine
-        IsSME("Minitwit, Inc.")
+        IsSME("GDPRSocial, Inc.")
 
 function string_of_criteria(
     c : criteria
@@ -848,7 +848,7 @@ observable causable event NoteCriteria
 rule "r_IsStorageCriteria"
     whenever
         Declaration(d)
-        HasText(d, "The condition under which we keep your data is: " + string_of_criteria(c) + ".")
+        HasText(d, "<h6>Storage criteria</h6><p>The criteria used to determine the period for which your personal data will be stored are: " + string_of_criteria(c) + ".</p>")
         NoteCriteria(c)
     refine
         IsStorageCriteria(d, c)
@@ -859,7 +859,7 @@ observable causable event NoteSpan
 rule "r_IsStoragePeriod"
     whenever
         Declaration(d)
-        HasText(d, "The period for which we keep your data is: " + string_of_span(c) + ".")
+        HasText(d, "<h6>Storage period</h6><p>Your personal data will be stored for the following period: " + string_of_span(c) + ".</p>")
         NoteSpan(c)
     refine
         IsStoragePeriod(d, c)
@@ -887,7 +887,7 @@ rule "r_Object"
     whenever
         RequestObjection(ds, p, de, rq)
     refine
-        Object(ds, "Minitwit, Inc.", p, de)
+        Object(ds, "GDPRSocial, Inc.", p, de)
 
 rule "r_Record"
     whenever
@@ -899,7 +899,7 @@ rule "r_Share"
     whenever
         Send(e, d)
     refine
-        Share("Minitwit, Inc.", e, d)
+        Share("GDPRSocial, Inc.", e, d)
 
 rule "r_Tranmit"
     whenever
@@ -911,7 +911,7 @@ rule "r_WithdrawConsent"
     whenever
         Revoke(ds, p)
     refine
-        WithdrawConsent(ds, p, "Minitwit, Inc.")
+        WithdrawConsent(ds, p, "GDPRSocial, Inc.")
 
 
 rule "r_accuracy_deletion_new"

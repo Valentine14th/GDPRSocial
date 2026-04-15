@@ -52,6 +52,7 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'instrlib.middleware.RequestMiddleware',
+    'twitt.middleware.PageVisitMiddleware',
 ]
 
 ROOT_URLCONF = 'Twitter.urls'

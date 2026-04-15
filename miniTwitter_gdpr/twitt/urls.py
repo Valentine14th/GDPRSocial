@@ -8,9 +8,12 @@
 from django.urls import path, include # type: ignore
 
 from .views import (
+	# Social / core
 	DeleteAllView, SignUpView, FollowUserView, custom_logout, AccountProfileView,
 	PostTwitView, FollowListView, EditTwitView, HomeView, MyTwitsView,
 	delete_twit, SetCookieConsentView,
+	TwitDetailView, LikeTwitView, UnlikeTwitView, PostReplyView,
+	RepostTwitView, InboxView, SendMessageView,
 	# GDPR user views
 	GDPRDashboardView, ConsentManagementView, SpecialConsentView,
 	RequestAccessView, RequestRectificationView, ContestAccuracyView,
@@ -20,27 +23,45 @@ from .views import (
 	# Admin views
 	AdminDashboardView, AdminClaimView, AdminLiftRestrictionView,
 	AdminSendDataView, AdminRequestsView,
+	# Ads
+	AdListView, AdCreateView, AdClickView,
+	# Statistics
+	UserStatsView, AdminStatsView, AdAnalyticsView,
 )
 from django.contrib.auth.views import LoginView # type: ignore
 
 urlpatterns = [
 
+	# ── Home ─────────────────────────────────────────────────────────
 	path('', HomeView.as_view(), name='home'),
 
+	# ── Auth / Account ───────────────────────────────────────────────
 	path('accounts/profile/', AccountProfileView.as_view(), name='profile'),
 	path('accounts/login/', LoginView.as_view(), name='login'),
 	path('accounts/signup/', SignUpView.as_view(), name='signup'),
 	path('accounts/logout/', custom_logout, name='logout'),
-
 	path('accounts/twit/', MyTwitsView.as_view(), name='my_twits'),
 
+	# ── Twits CRUD ───────────────────────────────────────────────────
 	path('post/twit/', PostTwitView.as_view(), name='post_twit'),
-	path('following/', FollowListView.as_view(), name='following_list'),
 	path('edit/twit/<uuid:pk>/', EditTwitView.as_view(), name='edit_twit'),
+	path('twit/<uuid:pk>/', TwitDetailView.as_view(), name='twit_detail'),
+	path('twit/delete/<uuid:pk>/', delete_twit, name='delete_twit'),
 
+	# ── Social interactions ──────────────────────────────────────────
+	path('following/', FollowListView.as_view(), name='following_list'),
 	path('search/user/', FollowUserView.as_view(), name='follow_user'),
 	path('search/twit/', include('haystack.urls')),
-	path('twit/delete/<uuid:pk>/', delete_twit, name='delete_twit'),
+	path('twit/<uuid:pk>/like/', LikeTwitView.as_view(), name='like_twit'),
+	path('twit/<uuid:pk>/unlike/', UnlikeTwitView.as_view(), name='unlike_twit'),
+	path('twit/<uuid:pk>/reply/', PostReplyView.as_view(), name='post_reply'),
+	path('twit/<uuid:pk>/repost/', RepostTwitView.as_view(), name='repost_twit'),
+
+	# ── Direct messages ──────────────────────────────────────────────
+	path('messages/', InboxView.as_view(), name='inbox'),
+	path('messages/send/', SendMessageView.as_view(), name='send_message'),
+
+	# ── Cookie / Delete ──────────────────────────────────────────────
 	path('set-cookie-consent/', SetCookieConsentView.as_view(), name='set_cookie_consent'),
 	path('delete/', DeleteAllView.as_view(), name='delete'),
 
@@ -66,4 +87,14 @@ urlpatterns = [
 	path('controller/lift-restriction/', AdminLiftRestrictionView.as_view(), name='admin_lift_restriction'),
 	path('controller/send-data/', AdminSendDataView.as_view(), name='admin_send_data'),
 	path('controller/requests/', AdminRequestsView.as_view(), name='admin_requests'),
+
+	# ── Ads ──────────────────────────────────────────────────────────
+	path('ads/', AdListView.as_view(), name='ad_list'),
+	path('ads/create/', AdCreateView.as_view(), name='ad_create'),
+	path('ads/<int:pk>/click/', AdClickView.as_view(), name='ad_click'),
+
+	# ── Statistics ───────────────────────────────────────────────────
+	path('stats/', UserStatsView.as_view(), name='user_stats'),
+	path('stats/admin/', AdminStatsView.as_view(), name='admin_stats'),
+	path('stats/ad/<int:pk>/', AdAnalyticsView.as_view(), name='ad_analytics'),
 ]

@@ -11,7 +11,7 @@
                 <small class="text-body-secondary"><i class="bi bi-clock me-1"></i>{{ n.created_at|date:"Y-m-d H:i" }}</small>
                 <span class="badge bg-primary-light text-primary-custom">{{ n.declaration_id }}</span>
             </div>
-            <p class="mb-0 mt-2">{{ n.text|linebreaksbr }}</p>
+            <p class="mb-0 mt-2">{{ n.text|safe }}</p>
         </div>
     </div>
     {% endfor %}

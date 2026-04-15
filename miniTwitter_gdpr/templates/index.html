@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 {% load bootstrap %}
-{% block title %}Welcome To MiniTwitter{% endblock %}
+{% block title %}Welcome To GDPRSocial{% endblock %}
 {% block content %}
 <div class="container">
     <div class="row g-4">
@@ -44,10 +44,22 @@
                 <h6 class="fw-semibold mb-2"><i class="bi bi-person-plus me-1"></i>Discover</h6>
                 <a href="/search/user" class="btn btn-sm btn-outline-primary w-100">Follow someone</a>
             </div>
+            {% if recommended_ads %}
             <div class="sidebar-box">
                 <h6 class="fw-semibold mb-2"><i class="bi bi-megaphone me-1"></i>Sponsored</h6>
-                <div class="text-body-secondary small">{{ advertisement|safe }}</div>
+                {% for ad in recommended_ads %}
+                <div class="mb-2 pb-2{% if not forloop.last %} border-bottom{% endif %}">
+                    <strong class="d-block small">{{ ad.title }}</strong>
+                    <span class="text-body-secondary" style="font-size:.8rem;">{{ ad.body|truncatewords:15 }}</span>
+                    {% if ad.url %}
+                    <a href="{% url 'ad_click' ad.pk %}" class="d-block small mt-1" target="_blank">
+                        Learn more <i class="bi bi-box-arrow-up-right"></i>
+                    </a>
+                    {% endif %}
+                </div>
+                {% endfor %}
             </div>
+            {% endif %}
         </div>
     </div>
 </div>
