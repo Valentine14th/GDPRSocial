@@ -45,6 +45,25 @@ class StaffRequiredMixin:
 #  Home / Feed
 # =========================================================================
 
+FEED_PAGE_SIZE = 10
+
+
+def _feed_queryset(user):
+    """Base queryset for a user's home feed."""
+    followed_users = list(
+        Follow.objects.filter(follower=user).values_list('following', flat=True))
+    followed_users.append(user.pk)
+    return (
+        Twit.objects.filter(author__in=followed_users)
+        .annotate(
+            like_count=Count('likes', distinct=True),
+            reply_count=Count('replies', distinct=True),
+            repost_count=Count('reposts', distinct=True),
+        )
+        .order_by('-posted_on')
+    )
+
+
 class HomeView(LoginRequiredMixin, TemplateView):
     template_name = 'social/index.html'
 
@@ -66,18 +85,10 @@ class HomeView(LoginRequiredMixin, TemplateView):
         return recommended_ads
 
     def get_context_data(self, **kwargs):
-        followed_users = list(
-            Follow.objects.filter(follower=self.request.user).values_list('following', flat=True))
-        followed_users.append(self.request.user.pk)
-        twits = Twit.filter_check(
-            Twit.objects.filter(author__in=followed_users)
-            .annotate(
-                like_count=Count('likes', distinct=True),
-                reply_count=Count('replies', distinct=True),
-                repost_count=Count('reposts', distinct=True),
-            )
-            .order_by('-posted_on')[:20]
-        )
+        qs = _feed_queryset(self.request.user)
+        twits = Twit.filter_check(qs[:FEED_PAGE_SIZE + 1])
+        has_more = len(twits) > FEED_PAGE_SIZE
+        twits = twits[:FEED_PAGE_SIZE]
 
         # Only show personalised ads when the user has given consent
         has_ad_consent = ConsentRecord.objects.filter(
@@ -90,11 +101,27 @@ class HomeView(LoginRequiredMixin, TemplateView):
         return {
             'title': 'Your GDPRSocial Home',
             'twits': twits,
+            'has_more': has_more,
             'post_form': TwitForm,
             'twit_uid': uuid.uuid4(),
             'recommended_ads': recommended_ads,
             'has_ad_consent': has_ad_consent,
         }
+
+
+class FeedMoreView(LoginRequiredMixin, View):
+    """Return a page of tweets as an HTML fragment for infinite scroll."""
+
+    def get(self, request):
+        offset = int(request.GET.get('offset', 0))
+        qs = _feed_queryset(request.user)
+        twits = Twit.filter_check(qs[offset:offset + FEED_PAGE_SIZE + 1])
+        has_more = len(twits) > FEED_PAGE_SIZE
+        twits = twits[:FEED_PAGE_SIZE]
+        return TemplateResponse(request, 'social/_tweet_list.html', {
+            'twits': twits,
+            'has_more': has_more,
+        })
 
 
 # =========================================================================
@@ -311,8 +338,10 @@ class InboxView(LoginRequiredMixin, TemplateView):
     def get_context_data(self, **kwargs):
         received = DirectMessage.objects.filter(recipient=self.request.user).order_by('-created_at')[:50]
         sent = DirectMessage.objects.filter(sender=self.request.user).order_by('-created_at')[:50]
-        # mark received as read
-        received.filter(is_read=False).update(is_read=True)
+        for msg in received:
+            if not msg.is_read:
+                msg.is_read = True
+                msg.save(update_fields=['is_read'])        
         return {'received': received, 'sent': sent}
 
 

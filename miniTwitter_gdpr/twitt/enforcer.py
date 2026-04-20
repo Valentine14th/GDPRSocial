@@ -40,10 +40,36 @@ def _active_purposes(username: str) -> list[str]:
     """Return the list of purposes the user has currently consented to."""
     from twitt.models import ConsentRecord
     purposes = list(
-        ConsentRecord.objects.filter(user__username=username)
+        ConsentRecord.objects.filter(user__username=username, is_active=True,
+                                     special_category='')
         .values_list('purpose', flat=True)
     )
     return purposes + ['service']
+
+
+def _active_purposes_for_special(username: str, special_categories: list[str]) -> list[str]:
+    """Like _active_purposes but, when *special_categories* is non-empty,
+    only returns purposes for which the user holds active SpecialConsent
+    for **every** detected category.  'service' is always included since
+    it is a legitimate-interest basis (not consent-based)."""
+    if not special_categories:
+        return _active_purposes(username)
+    from twitt.models import ConsentRecord
+    base = _active_purposes(username)
+    # For each non-service purpose, require special consent for ALL categories
+    approved: list[str] = ['service']
+    for p in base:
+        if p == 'service':
+            continue
+        consented_cats = set(
+            ConsentRecord.objects.filter(
+                user__username=username, purpose=p,
+                is_active=True,
+            ).exclude(special_category='').values_list('special_category', flat=True)
+        )
+        if all(cat in consented_cats for cat in special_categories):
+            approved.append(p)
+    return approved
 
 
 def _extract_events(args: tuple) -> Dict[str, List]:
@@ -100,7 +126,9 @@ def noop_handler(*a, **kw):
 
 
 def delete_handler(*args, **kwargs):
-    from twitt.models import User, Twit
+    from twitt.models import User, Twit, Reply, DirectMessage, Like, Repost
+    _model_map = {'Twit': Twit, 'Reply': Reply, 'DirectMessage': DirectMessage,
+                  'Like': Like, 'Repost': Repost}
     for da in _extract_events(args).get('Delete', []):
         did = str(da[0])
         if did.startswith('User:all:'):
@@ -108,29 +136,29 @@ def delete_handler(*args, **kwargs):
             except User.DoesNotExist: pass
         elif '.' in did and ':' in did:
             cls = did.split('.')[0]
-            try:
-                pk_str = did.rsplit(':', 1)[-1]
-                if cls == 'Twit': Twit.objects.filter(pk=pk_str).delete()
-                else:
-                    pk = int(pk_str)
-            except (ValueError, IndexError): pass
+            pk_str = did.rsplit(':', 1)[-1]
+            Model = _model_map.get(cls)
+            if Model:
+                try: Model.objects.filter(pk=pk_str).delete()
+                except (ValueError, IndexError): pass
 
 
 def rectify_handler(*args, **kwargs):
-    from twitt.models import User, Twit
+    from twitt.models import User, Twit, Reply, DirectMessage
+    _model_map = {'User': User, 'Twit': Twit, 'Reply': Reply, 'DirectMessage': DirectMessage}
     for ra in _extract_events(args).get('Rectify', []):
         d_old, d_new = str(ra[0]), str(ra[1])
         if '.' in d_old and ':' in d_old:
             cf, oid = d_old.rsplit(':', 1)
             cn, fn = cf.split('.', 1)
             try:
-                Model = {'User': User, 'Twit': Twit}.get(cn)
+                Model = _model_map.get(cn)
                 if Model:
-                    pk = oid if cn == 'Twit' else int(oid)
+                    pk = oid if cn in ('Twit', 'Reply', 'DirectMessage') else int(oid)
                     obj = Model.objects.get(pk=pk)
                     setattr(obj, fn, d_new)
                     obj.save(update_fields=[fn])
-            except (ValueError, User.DoesNotExist, Twit.DoesNotExist): pass
+            except (ValueError, Model.DoesNotExist): pass
 
 
 def declaration_handler(*args, **kwargs):
@@ -150,6 +178,13 @@ def contains_handler(*args, **kwargs):
         d = str(ca[0])
         _ensure_decl(d)
         _declarations[d]['contains'].append(str(ca[1]))
+
+
+EXPORT_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'exports')
+
+def _export_path(request_id: str) -> str:
+    """Canonical export file path for a given request ID."""
+    return os.path.join(EXPORT_DIR, f'gdpr_export_{request_id}.json')
 
 
 def personal_data_copy_handler(*args, **kwargs):
@@ -173,91 +208,77 @@ def personal_data_copy_handler(*args, **kwargs):
                 'last_login': str(u.last_login),
 
                 # ── tweets ───────────────────────────────────────────
-                'twits': [
-                    {'id': str(t.pk), 'content': t.content,
-                     'posted_on': str(t.posted_on)}
-                    for t in Twit.objects.filter(author=u)
-                ],
+                'twits': list(
+                    Twit.objects.filter(author=u)
+                    .values('id', 'content', 'posted_on')
+                ),
 
                 # ── social graph ─────────────────────────────────────
                 'following': list(
                     Follow.objects.filter(follower=u)
-                    .values_list('following__username', flat=True)
+                    .values('id', 'following__username')
                 ),
                 'followers': list(
                     Follow.objects.filter(following=u)
-                    .values_list('follower__username', flat=True)
+                    .values('id', 'follower__username')
                 ),
 
                 # ── likes ────────────────────────────────────────────
-                'likes_given': [
-                    {'twit_id': str(lk.twit_id), 'created_at': str(lk.created_at)}
-                    for lk in Like.objects.filter(user=u)
-                ],
-                'likes_received': [
-                    {'twit_id': str(lk.twit_id),
-                     'liked_by': lk.user.username,
-                     'created_at': str(lk.created_at)}
-                    for lk in Like.objects.filter(twit__author=u)
-                ],
+                'likes_given': list(
+                    Like.objects.filter(user=u)
+                    .values('id', 'twit_id', 'created_at')
+                ),
+                'likes_received': list(
+                    Like.objects.filter(twit__author=u)
+                    .values('id', 'twit_id', 'user__username', 'created_at')
+                ),
 
                 # ── replies ──────────────────────────────────────────
-                'replies': [
-                    {'id': str(r.pk), 'parent_twit_id': str(r.parent_twit_id),
-                     'content': r.content, 'created_at': str(r.created_at)}
-                    for r in Reply.objects.filter(author=u)
-                ],
+                'replies': list(
+                    Reply.objects.filter(author=u)
+                    .values('id', 'parent_id', 'content', 'created_at')
+                ),
 
                 # ── reposts ──────────────────────────────────────────
-                'reposts': [
-                    {'original_twit_id': str(rp.original_twit_id),
-                     'message': rp.message, 'created_at': str(rp.created_at)}
-                    for rp in Repost.objects.filter(user=u)
-                ],
+                'reposts': list(
+                    Repost.objects.filter(user=u)
+                    .values('id', 'original_id', 'message', 'created_at')
+                ),
 
                 # ── direct messages ──────────────────────────────────
-                'direct_messages_sent': [
-                    {'recipient': dm.recipient.username,
-                     'content': dm.content, 'created_at': str(dm.created_at)}
-                    for dm in DirectMessage.objects.filter(sender=u)
-                ],
-                'direct_messages_received': [
-                    {'sender': dm.sender.username,
-                     'content': dm.content, 'created_at': str(dm.created_at)}
-                    for dm in DirectMessage.objects.filter(recipient=u)
-                ],
+                'direct_messages_sent': list(
+                    DirectMessage.objects.filter(sender=u)
+                    .values('id', 'recipient__username', 'content', 'created_at')
+                ),
+                'direct_messages_received': list(
+                    DirectMessage.objects.filter(recipient=u)
+                    .values('id', 'sender__username', 'content', 'created_at')
+                ),
 
                 # ── consent records ──────────────────────────────────
-                'consent_records': [
-                    {'purpose': cr.purpose, 'is_active': cr.is_active,
-                     'created_at': str(cr.created_at)}
-                    for cr in ConsentRecord.objects.filter(user=u)
-                ],
+                'consent_records': list(
+                    ConsentRecord.objects.filter(user=u)
+                    .values('id', 'purpose', 'is_active', 'created_at')
+                ),
 
                 # ── ad interactions ──────────────────────────────────
-                'ad_impressions': [
-                    {'ad_title': imp.ad.title,
-                     'created_at': str(imp.created_at)}
-                    for imp in AdImpression.objects.filter(user=u)
-                                           .select_related('ad')
-                ],
-                'ad_clicks': [
-                    {'ad_title': clk.ad.title,
-                     'created_at': str(clk.created_at)}
-                    for clk in AdClick.objects.filter(user=u)
-                                      .select_related('ad')
-                ],
+                'ad_impressions': list(
+                    AdImpression.objects.filter(user=u)
+                    .values('id', 'ad__title', 'created_at')
+                ),
+                'ad_clicks': list(
+                    AdClick.objects.filter(user=u)
+                    .values('id', 'ad__title', 'created_at')
+                ),
 
                 # ── page visits ──────────────────────────────────────
-                'page_visits': [
-                    {'path': pv.path, 'method': pv.method,
-                     'visited_at': str(pv.created_at)}
-                    for pv in PageVisit.objects.filter(user=u)
-                ],
+                'page_visits': list(
+                    PageVisit.objects.filter(user=u)
+                    .values('id', 'path', 'method', 'created_at')
+                ),
             }
-            d = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'exports')
-            os.makedirs(d, exist_ok=True)
-            fp = os.path.join(d, f'{fid or ds}.json')
+            os.makedirs(EXPORT_DIR, exist_ok=True)
+            fp = _export_path(fid)
             with open(fp, 'w') as f:
                 json.dump(data, f, indent=2, default=str)
             export_paths.append(fp)
@@ -276,7 +297,10 @@ def contains_data_handler(*args, **kwargs):
 
 def _flush_information_handlers(*args, **kwargs) -> list[str]:
     """Process Declaration/HasText/Contains/PersonalDataCopy/ContainsData.
-    Returns the list of export file paths produced by PersonalDataCopy."""
+    Returns the list of export file paths produced by PersonalDataCopy.
+    Clears _declarations first so stale data from previous timepoints
+    does not bleed into the current batch."""
+    _declarations.clear()
     declaration_handler(*args, **kwargs)
     has_text_handler(*args, **kwargs)
     contains_handler(*args, **kwargs)
@@ -324,7 +348,12 @@ def notify_restriction_handler(*args, **kwargs):
 
 def send_file_handler(*args, **kwargs):
     for sf in _extract_events(args).get('SendFile', []):
-        print(f"[GDPR] SendFile → entity={sf[0]} file={sf[1]}")
+        entity, fid = str(sf[0]), str(sf[1])
+        fp = _export_path(fid)
+        if os.path.isfile(fp):
+            print(f"[GDPR] SendFile → entity={entity} file={fp} (ready to transmit)", flush=True)
+        else:
+            print(f"[GDPR] SendFile → entity={entity} file_id={fid} (export file not found at {fp})", flush=True)
 
 
 def request_response_handler(*args, **kwargs):
@@ -368,24 +397,24 @@ def request_response_handler(*args, **kwargs):
         r.response_text = text
 
         # ── Build zip if there are exported data files ──
-        # Also look for exports written by a prior personal_data_copy_handler call
-        if not export_paths:
-            export_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'exports')
-            if os.path.isdir(export_dir):
-                for fn in os.listdir(export_dir):
-                    fp = os.path.join(export_dir, fn)
-                    if fn.endswith('.json') and (ds in fn or fn == f'{rq_id}.json'):
+        # Only attach data exports for access/portability requests
+        if r.request_type in ('access', 'portability'):
+            # Look up export files via ContainsData events (links response to file IDs)
+            if not export_paths:
+                for cd in events.get('ContainsData', []):
+                    fp = _export_path(str(cd[1]))
+                    if os.path.isfile(fp):
                         export_paths.append(fp)
 
-        if export_paths:
-            buf = BytesIO()
-            with zipfile.ZipFile(buf, 'w', zipfile.ZIP_DEFLATED) as zf:
-                for fp in export_paths:
-                    if os.path.isfile(fp):
-                        zf.write(fp, os.path.basename(fp))
-            buf.seek(0)
-            filename = f'gdpr_response_{rq_id}.zip'
-            r.response_file.save(filename, ContentFile(buf.read()), save=False)
+            if export_paths:
+                buf = BytesIO()
+                with zipfile.ZipFile(buf, 'w', zipfile.ZIP_DEFLATED) as zf:
+                    for fp in export_paths:
+                        if os.path.isfile(fp):
+                            zf.write(fp, os.path.basename(fp))
+                buf.seek(0)
+                filename = f'gdpr_response_{rq_id}.zip'
+                r.response_file.save(filename, ContentFile(buf.read()), save=False)
 
         r.status = 'completed'
         r.save()
@@ -455,8 +484,6 @@ schema.add('HasCategory',           [str, str])
 schema.add('HasIntendedRecipient',  [str, str])
 schema.add('IsAdministrativeArrangement', [int, int, int])
 schema.add('IsContractualClauses',  [int, str, str, str, str, int])
-schema.add('IsErasureRequest',      [str, str])
-schema.add('IsFurtherCopy',         [str])
 schema.add('IsHealthRelated',       [str])
 schema.add('IsNecessaryForImportantPublicInterest', [str, str])
 schema.add('IsNecessaryForJudicialClaims',          [str])
@@ -466,7 +493,6 @@ schema.add('IsNecessaryForPublicInterest',          [str, str])
 schema.add('IsNecessaryForSpecialMedicalReasons',   [str])
 schema.add('IsNecessaryForSubstantialPublicInterest', [str])
 schema.add('IsNecessaryForVitalInterests',          [str, str, str])
-schema.add('IsRecipientRequest',    [str, str])
 schema.add('IsRestrictionRequest',  [str, str, str])
 schema.add('IsSpecialData',         [str, str])
 schema.add('PersonalData',          [str, str])
@@ -474,7 +500,10 @@ schema.add('RelatesToCriminalConvictionsOrOffences', [str])
 schema.add('RequestAccess',         [str, str])
 schema.add('RequestObjection',      [str, str, str, str])
 schema.add('RequestRectification',  [str, str, str, str])
+schema.add('RequestErasure',        [str, str, str])
+schema.add('RequestRecipientInformation', [str, str])
 schema.add('Send',                  [str, str])
+schema.add('SpecialRevoke',         [str, str, str])
 schema.add('SpecifiesNewController',[str, str])
 schema.add('TP',                    [int])
 
@@ -536,11 +565,32 @@ causation_handlers: dict[str | tuple[str, ...], Any] = {
 #  INSTRUMENTATION MAPPING
 # =========================================================================
 
+def _special_category_events(data_id: str, owner: str) -> list:
+    """If the object identified by data_id has special categories, return IsSpecialData events."""
+    evts = []
+    try:
+        model_field, oid = data_id.rsplit(':', 1)
+        model_name = model_field.split('.')[0]
+        if model_name in ('Twit', 'Reply', 'DirectMessage'):
+            from twitt.models import Twit, Reply, DirectMessage
+            model_map = {'Twit': Twit, 'Reply': Reply, 'DirectMessage': DirectMessage}
+            cls = model_map[model_name]
+            obj = cls.objects.filter(pk=oid).values_list('special_categories', flat=True).first()
+            if obj:
+                for cat in obj:
+                    evts.append(Event('IsSpecialData', data_id, cat))
+    except Exception:
+        pass
+    return evts
+
+
 def read_mapping(action):
     c, f, oid, caller, owner, purpose = (str(a) for a in action.args[:6])
     did = f"{c}.{f}:{oid}"
-    return [Event('Read', did, owner, f"view_{c}", purpose, caller),
+    evts = [Event('Read', did, owner, f"view_{c}", purpose, caller),
             Event('PersonalData', did, owner)]
+    evts.extend(_special_category_events(did, owner))
+    return evts
 
 
 def write_mapping(action):
@@ -549,8 +599,15 @@ def write_mapping(action):
     aid = f"edit_{c}"
     evts = [Event('Write', did, owner, aid, purpose, caller),
             Event('PersonalData', did, owner)]
-    for p in _active_purposes(owner):
+    sp_cats = _special_category_events(did, owner)
+    evts.extend(sp_cats)
+    cat_names = [e.args[1] for e in sp_cats]  # extract category strings
+    for p in _active_purposes_for_special(owner, cat_names):
         evts.append(Event('Collect', aid, did, owner, p))
+    # Simulate sharing page-visit data with the analytics provider
+    if purpose == 'statistics' and c == 'PageVisit':
+        evts.append(Event('Send', 'Analytics, Inc.', did))
+        print(f"[GDPR] Send → entity=Analytics, Inc.  data={did}", flush=True)
     return evts
 
 
@@ -578,26 +635,47 @@ def input_mapping(action):
         r = _get_request()
         if r: return Event('SpecialConsent', caller,
                            r.POST.get('purpose', ''), r.POST.get('special_category', ''))
+        
+    if v == 'SpecialConsentView' and k == 'revoke':
+        r = _get_request()
+        if r:
+            purpose = r.POST.get('purpose', '')
+            sp_cat = r.POST.get('special_category', '')
+            return [Event('Revoke', caller, purpose),
+                    Event('SpecialRevoke', caller, purpose, sp_cat)]
 
-    # ── Request Access ──
+    # ── Request Access (+ Portability) ──
     if v == 'RequestAccessView' and k == 'submit' and val == 'true':
         r = _get_request()
         rid = r.POST.get('gdpr_request_id', _generate_id()) if r else _generate_id()
-        return Event('RequestAccess', caller, rid)
+        evts = [Event('RequestAccess', caller, rid)]
+        nc = r.POST.get('new_controller', '').strip() if r else ''
+        if nc:
+            evts.append(Event('IsPortabilityRequest', rid))
+            evts.append(Event('SpecifiesNewController', rid, nc))
+        return evts
 
     # ── Request Rectification ──
-    if v == 'RequestRectificationView' and k == 'submit' and val == 'true':
+    if v == 'RequestRectificationView' and k == 'new_data':
         r = _get_request()
         if r:
             rid = r.POST.get('gdpr_request_id', _generate_id())
-            return Event('RequestRectification', caller,
-                         r.POST.get('data_id', ''), r.POST.get('new_data', ''), rid)
+            field = r.POST.get('field', '')
+            object_id = r.POST.get('object_id', '')
+            data_id = f"{field}:{object_id}"
+            new_data = r.POST.get('new_data', '')
+            return Event('RequestRectification', caller, data_id, new_data, rid)
 
-    # ── Contest Accuracy ──
+    # ── Contest Accuracy + Restriction ──
     if v == 'ContestAccuracyView' and k == 'submit' and val == 'true':
         r = _get_request()
-        if r: return Event('ContestAccuracy', caller,
-                           r.POST.get('data_id', ''), r.POST.get('new_data', ''))
+        if r:
+            rid = r.POST.get('gdpr_request_id', _generate_id())
+            data_id = r.POST.get('data_id', '')
+            new_data = r.POST.get('new_data', '')
+            purpose = r.POST.get('purpose', '')
+            return [Event('ContestAccuracy', caller, data_id, new_data),
+                    Event('IsRestrictionRequest', '', data_id, purpose)]
 
     # ── Request Objection ──
     if v == 'RequestObjectionView' and k == 'submit' and val == 'true':
@@ -610,42 +688,23 @@ def input_mapping(action):
                     Event('RequestObjection', caller, r.POST.get('purpose', ''), did, rid)]
 
     # ── Request Erasure ──
-    if v == 'RequestErasureView' and k == 'submit' and val == 'true':
+    if v == 'RequestErasureView' and k == 'gdpr_request_id':
         r = _get_request()
+        print(r.POST)
         if r:
-            rid = r.POST.get('gdpr_request_id', _generate_id())
-            return Event('IsErasureRequest', rid, r.POST.get('data_id', ''))
-
-    # ── Request Portability ──
-    if v == 'RequestPortabilityView' and k == 'submit' and val == 'true':
-        r = _get_request()
-        if r:
-            rid = r.POST.get('gdpr_request_id', _generate_id())
-            nc = r.POST.get('new_controller', '')
-            evts = [Event('IsPortabilityRequest', rid)]
-            if nc: evts.append(Event('SpecifiesNewController', rid, nc))
-            return evts
-
-    # ── Request Restriction ──
-    if v == 'RequestRestrictionView' and k == 'submit' and val == 'true':
-        r = _get_request()
-        if r:
-            rid = r.POST.get('gdpr_request_id', _generate_id())
-            return Event('IsRestrictionRequest', rid,
-                         r.POST.get('data_id', ''), r.POST.get('purpose', ''))
-
+            from twitt.forms import ErasureForm
+            form = ErasureForm(r.POST)
+            if form.is_valid():
+                data_id = form.get_data_id(r.user)
+                rid = r.POST.get('gdpr_request_id', _generate_id())
+                return Event('RequestErasure', caller, data_id, rid)
+        
     # ── Request Recipient Info ──
     if v == 'RequestRecipientInfoView' and k == 'submit' and val == 'true':
         r = _get_request()
         if r:
             rid = r.POST.get('gdpr_request_id', _generate_id())
-            return Event('IsRecipientRequest', rid, r.POST.get('data_id', ''))
-
-    # ── Further Copy ──
-    if v == 'RequestFurtherCopyView' and k == 'submit' and val == 'true':
-        r = _get_request()
-        rid = r.POST.get('gdpr_request_id', _generate_id()) if r else _generate_id()
-        return Event('IsFurtherCopy', rid)
+            return Event('RequestRecipientInformation', caller, rid)
 
     # ── Signup ──
     if v == 'SignUpView' and k == 'username':
@@ -669,7 +728,11 @@ def input_mapping(action):
         tid = r.POST.get('twit_uid', _generate_id()) if r else _generate_id()
         did = f'Twit.content:{tid}'
         evts = [Event('PersonalData', did, caller)]
-        for p in _active_purposes(caller):
+        from twitt.classifier import classify_text
+        cats = classify_text(val)
+        for cat in cats:
+            evts.append(Event('IsSpecialData', did, cat))
+        for p in _active_purposes_for_special(caller, cats):
             evts.append(Event('Collect', 'post_twit', did, caller, p))
         return evts
 

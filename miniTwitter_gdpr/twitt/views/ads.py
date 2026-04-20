@@ -138,7 +138,10 @@ class AdListView(LoginRequiredMixin, TemplateView):
         ads = recommend_ads(user, n=5)
         # Record impressions
         for ad in ads:
-            AdImpression.objects.create(ad=ad, user=user)
+            try:
+                AdImpression.objects.create(ad=ad, user=user)
+            except Exception as e:
+                pass  # Don't break the user experience if logging fails
         return {'ads': ads}
 
 

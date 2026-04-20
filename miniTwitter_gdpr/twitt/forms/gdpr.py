@@ -9,15 +9,22 @@ PURPOSE_CHOICES = [
 	('statistics', 'Statistics / Analytics'),
 ]
 
+SPECIAL_PURPOSE_CHOICES = [
+    ('service', 'Core Functionality'),
+	('personalized_ad', 'Personalized Advertising'),
+	('statistics', 'Statistics / Analytics'),
+]
+
+
 SPECIAL_CATEGORY_CHOICES = [
-	('health', 'Health Data'),
-	('biometric', 'Biometric Data'),
-	('genetic', 'Genetic Data'),
+	('racial_ethnic', 'Racial or Ethnic Origin'),
 	('political', 'Political Opinions'),
-	('religious', 'Religious Beliefs'),
-	('ethnic', 'Ethnic Origin'),
-	('sexual', 'Sexual Orientation'),
+	('religious', 'Religious or Philosophical Beliefs'),
 	('trade_union', 'Trade Union Membership'),
+	('genetic', 'Genetic Data'),
+	('biometric', 'Biometric Data'),
+	('health', 'Health Data'),
+	('sexual', 'Sex Life or Sexual Orientation'),
 ]
 
 CLAIM_TYPE_CHOICES = [
@@ -41,19 +48,47 @@ CLAIM_TYPE_CHOICES = [
 
 
 class SpecialConsentForm(forms.Form):
-	purpose = forms.ChoiceField(choices=PURPOSE_CHOICES)
+	purpose = forms.ChoiceField(choices=SPECIAL_PURPOSE_CHOICES)
 	special_category = forms.ChoiceField(choices=SPECIAL_CATEGORY_CHOICES)
 
 
 class RectificationForm(forms.Form):
-	data_id = forms.CharField(max_length=255, label='Data identifier',
-							  help_text='e.g. User.first_name:5')
+	FIELD_CHOICES = [
+		('User.first_name', 'First name'),
+		('User.last_name', 'Last name'),
+		('User.email', 'Email address'),
+		('Twit.content', 'A specific twit (enter its ID below)'),
+		('Reply.content', 'A specific reply (enter its ID below)'),
+		('DirectMessage.content', 'A specific direct message (enter its ID below)'),
+	]
+	field = forms.ChoiceField(choices=FIELD_CHOICES, label='What do you want to correct?')
+	object_id = forms.CharField(max_length=255, required=False, label='Object ID',
+								help_text='Required for twits, replies, and messages. Leave blank for your own profile fields.')
 	new_data = forms.CharField(max_length=255, label='Corrected value')
+
+	def clean(self):
+		cleaned = super().clean()
+		field = cleaned.get('field', '')
+		obj_id = cleaned.get('object_id', '').strip()
+		if field and not field.startswith('User.') and not obj_id:
+			self.add_error('object_id', 'An object ID is required for this field.')
+		return cleaned
+
+	def get_data_id(self, user):
+		"""Build the internal data_id string from form fields."""
+		field = self.cleaned_data['field']
+		obj_id = self.cleaned_data.get('object_id', '').strip()
+		if field.startswith('User.'):
+			return f"{field}:{user.pk}"
+		return f"{field}:{obj_id}"
 
 
 class ContestAccuracyForm(forms.Form):
-	data_id = forms.CharField(max_length=255, label='Data identifier')
+	data_id = forms.CharField(max_length=255, label='Data identifier',
+							  help_text='e.g. Twit.content:42 or User.email:3')
 	new_data = forms.CharField(max_length=255, label='Value you believe is correct')
+	purpose = forms.ChoiceField(choices=PURPOSE_CHOICES,
+								label='Purpose to restrict while accuracy is contested')
 
 
 class ObjectionForm(forms.Form):
@@ -61,9 +96,35 @@ class ObjectionForm(forms.Form):
 	reason = forms.CharField(widget=forms.Textarea, label='Reason for objection')
 
 
+ERASURE_CHOICES = [
+	('all', 'Delete ALL my data (right to be forgotten)'),
+	('Twit', 'Delete a specific twit'),
+	('Reply', 'Delete a specific reply'),
+	('DirectMessage', 'Delete a specific direct message'),
+]
+
+
 class ErasureForm(forms.Form):
-	data_id = forms.CharField(max_length=255, label='Data identifier to erase',
-							  help_text='e.g. User:all:username or Twit.content:42')
+	scope = forms.ChoiceField(choices=ERASURE_CHOICES, label='What do you want to delete?',
+							  widget=forms.RadioSelect)
+	object_id = forms.CharField(max_length=255, required=False, label='Object ID',
+								help_text='Required when deleting a specific twit, reply, or message.')
+
+	def clean(self):
+		cleaned = super().clean()
+		scope = cleaned.get('scope', '')
+		obj_id = cleaned.get('object_id', '').strip()
+		if scope != 'all' and not obj_id:
+			self.add_error('object_id', 'Please enter the ID of the item to delete.')
+		return cleaned
+
+	def get_data_id(self, user):
+		"""Build the internal data_id string from form fields."""
+		scope = self.cleaned_data['scope']
+		if scope == 'all':
+			return f"User:all:{user.username}"
+		obj_id = self.cleaned_data['object_id'].strip()
+		return f"{scope}.content:{obj_id}"
 
 
 class PortabilityForm(forms.Form):
@@ -72,14 +133,8 @@ class PortabilityForm(forms.Form):
 									 help_text='Leave blank for a copy only')
 
 
-class RestrictionForm(forms.Form):
-	data_id = forms.CharField(max_length=255, label='Data identifier')
-	purpose = forms.ChoiceField(choices=PURPOSE_CHOICES, label='Purpose to restrict')
-
-
 class RecipientInfoForm(forms.Form):
-	data_id = forms.CharField(max_length=255, label='Data identifier')
-
+    pass
 
 class AdminClaimForm(forms.Form):
 	claim_type = forms.ChoiceField(choices=CLAIM_TYPE_CHOICES)

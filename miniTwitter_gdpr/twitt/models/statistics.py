@@ -21,10 +21,11 @@ def info_page_visit(visit):
     {"PageVisit.path", "PageVisit.method", "PageVisit.status_code", "PageVisit.referrer", 
      "PageVisit.user_agent", "PageVisit.session_key", "PageVisit.ip_hash", 
      "PageVisit.response_time_ms", "PageVisit.created_at"},
-    info=info_page_visit, events={'read', 'write', 'create'}
+    info=info_page_visit, events={'read', 'write'}
 )
 class PageVisit(models.Model):
 	"""Tracks page visits for analytics (subject to consent)."""
+	id = models.CharField(max_length=8, primary_key=True)
 	user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='page_visits',
 							 null=True, blank=True)
 	path = models.CharField(max_length=500)

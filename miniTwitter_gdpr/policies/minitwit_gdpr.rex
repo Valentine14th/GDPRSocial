@@ -51,6 +51,12 @@ suppressable event SpecialConsent
     purpose : purpose
     sp      : special_data_category
 
+observable event SpecialRevoke
+    """User {user} revokes consent for their data of special data category {sp} to be used for purpose {purpose}."""
+    user    : user_id
+    purpose : purpose
+    sp      : special_data_category
+
 observable event ContestAccuracy
     """User {user} challenges the accuracy of data {data}, claiming that it should be {data'} instead."""
     user    : user_id
@@ -66,6 +72,17 @@ observable event RequestRectification
 
 observable event RequestAccess
     """User {user} requests access to their data via request {request}."""
+    user    : user_id
+    request : request_id
+
+observable event RequestErasure
+    """User {user} requests erasure to their data {data} via request {request}."""
+    user    : user_id
+    data    : data_id
+    request : request_id
+
+observable event RequestRecipientInformation
+    """User {user} requests information about recipients of their data via request {request}."""
     user    : user_id
     request : request_id
 
@@ -436,41 +453,43 @@ assume true IsNewPurpose
 assume false IsStorage
     """We never assume that an activity is only a storage activity."""
 
-note "### Other assumptions ###"
+assume false IsFurtherCopy
+    """We always assume that copies are not duplicates. As a result, no fee is to be paid."""
 
 assume true IsFair
-    """TODO: Complete informal justification of fairness"""
+    """The automated enforcement of the GDPR requirements ensures fairness with respect to the user. Only strictly necessary data is used for each purpose."""
 
 assume true IsTransparent
-    """The automated enforcement of the GDPR requirement, in particular the ROPA logging mechanism, ensures transparency with respect to the user."""
+    """The automated enforcement of the GDPR requirements, in particular the ROPA logging mechanism, ensures transparency with respect to the user."""
 
 assume true EnsuresAppropriateSecurity
-    """TODO: Complete informal justification of security"""
+    """GDPRSocial, Inc. uses a safe software stack to guarantee personal data security."""
 
 assume true IsAdequate
-    """TODO: Complete informal justification of data adequacy wrt purposes"""
+    """The personal data processed by GDPRSocial, Inc. is adequate for each declared purpose: (1) for the 'service' purpose, user profile data (name, email), twits, replies, direct messages, follows, likes, and reposts are adequate to provide core social-networking functionality; (2) for the 'personalized_ad' purpose, twit content and page visit data are adequate to select relevant advertisements via TF-IDF content matching; (3) for the 'statistics' purpose, page visit timestamps and anonymised interaction counts are adequate to generate website analytics."""
 
 assume true IsLimitedToWhatIsNecessary
-    """TODO: Complete informal justification of limitation"""
+    """Data collection is limited to what is strictly necessary for each purpose: (1) for the 'service' purpose, only the minimal profile fields (username, first name, last name, email) and user-generated content (twits of at most 140 characters, replies, direct messages) are collected; (2) for the 'personalized_ad' purpose, only the textual content of the currently displayed page is used for TF-IDF similarity matching — no browsing history, location data, or third-party tracking is employed; (3) for the 'statistics' purpose, only page visit records (URL, timestamp) are collected. No surplus personal data is gathered beyond what each purpose requires."""
 
 assume true IsNecessary
-    """TODO: Complete informal justification of necessity"""
+    """Each category of personal data processed is necessary for its declared purpose: (1) user profile data is necessary to authenticate users and display authored content; (2) twit content, replies, reposts, likes, and follows are necessary to deliver the core social-networking service; (3) direct messages are necessary to enable private communication between users; (4) page visit data is necessary to compute website usage statistics; (5) twit content exposure to the ad recommender is necessary to select contextually relevant advertisements. None of these purposes can be fulfilled without processing the respective data."""
 
 assume true IsRelevant
-    """TODO: Complete informal justification of data adequacy wrt purposes"""
+    """All personal data processed is directly relevant to its declared purpose: profile fields are relevant to user identification and account management; user-generated content (twits, replies, reposts, direct messages) is relevant to providing the social-networking service; textual content shown on pages is relevant to selecting personalized advertisements; and page visit records are relevant to generating website usage statistics. No data is collected that lacks a direct relationship to one of the declared purposes."""
 
 assume true IsUpToDate
-    """TODO: Complete informal justification of data being up to date"""
+    """Personal data is kept up to date through the following mechanisms: (1) users can edit their profile information (name, email) at any time via the account settings page; (2) twit content can be edited by its author, which updates the 'updated_on' timestamp; (3) users may request rectification of any inaccurate data under Article 16 GDPR, which is enforced automatically by the system; (4) ad recommendations are recomputed on each page load using the latest content, ensuring no stale data influences personalisation; (5) every reasonable step is taken to ensure that inaccurate data is erased or rectified without delay."""
 
 note "### Refinement to system events ###"
 
 rule "r_IsCompatibleWithPurpose"
     whenever
-        a = "post_twit" OR a = "view_Twit" or a = "edit_Twit" OR a = "view_User" OR a = "edit_PageVisit"
+        a = "post_twit" OR a = "view_Twit" or a = "edit_Twit" OR a = "view_User" OR a = "edit_PageVisit" OR a = "view_PageVisit" OR a = "view_AdImpression" OR a = "edit_AdImpression"
     refine
         IsCompatibleWithPurpose(a, "service")
         IsCompatibleWithPurpose(a, "personalized_ad")
         IsCompatibleWithPurpose(a, "statistics")
+
 
 rule "r_AutomatedDecision"
     """The only form of automated decision-making / profiling taking place concerns the selection of personalized ads. Otherwise, no profiling occurs."""
@@ -523,6 +542,12 @@ rule "r_GiveSpecialConsent"
     refine
         GiveSpecialConsent(ds, p, "GDPRSocial, Inc.", sp)
 
+rule "r_WithdrawSpecialConsent"
+    whenever
+        SpecialRevoke(ds, p, sp)
+    refine
+        WithdrawSpecialConsent(ds, p, "GDPRSocial, Inc.", sp)
+	
 rule "r_IsRectificationRequest"
     whenever
         RequestRectification(ds, d, d', rq)
@@ -530,6 +555,13 @@ rule "r_IsRectificationRequest"
         Request(ds, rq, "GDPRSocial, Inc.")
         IsRectificationRequest(rq, d, d')
         HasInaccuracy(d)
+
+rule "r_IsErasureRequest"
+    whenever
+        RequestErasure(ds, d, rq)
+    refine
+        Request(ds, rq, "GDPRSocial, Inc.")
+        IsErasureRequest(rq, d)
 
 rule "r_HasIntendedAutomatedDecision"
     whenever
@@ -559,18 +591,18 @@ rule "r_HasSecurityMeasuresDeclaration"
     whenever
         true
     refine
-        HasSecurityMeasuresDeclaration(a, "TODO: Complete list of security measures")
+        HasSecurityMeasuresDeclaration(a, "GDPRSocial, Inc. implements the following technical and organisational security measures: (1) all web traffic is served over HTTPS/TLS; (2) user passwords are stored using Django's PBKDF2-SHA256 hashing with per-user salts; (3) CSRF protection is enforced on all state-changing requests; (4) access control ensures users can only modify their own data; (5) the proactive GDPR enforcement engine automatically prevents policy-violating data processing at runtime; (6) personal data deletion is available on demand via the right-to-erasure mechanism.")
 	
 rule "r_HasStorageCriteria"
     whenever
         true
     refine
-        HasStorageCriteria(d, "Data is stored until the user deletes their account")
+        HasStorageCriteria(d, "Your data is stored until you delete your account")
 
 rule "r_IsAbleToDemonstrateConsent"
     """The presence of the Consent event in the trace demonstrates consent."""
     whenever
-        ONCE Consent(ds, p)
+        (ONCE Consent(ds, p)) OR (EXISTS sp. ONCE SpecialConsent(ds, p, sp))
     refine
         IsAbleToDemonstrateConsent("GDPRSocial, Inc.", ds, p)
 
@@ -581,12 +613,12 @@ rule "r_IsAccessRequest"
         Request(ds, rq, "GDPRSocial, Inc.")
         IsAccessRequest(rq)
 
-rule "r_IsAccurate"
+rule "r_IsInAccurate"
     """Data is assumed to be accurate unless their owner has contested its accuracy."""
     whenever
-        NOT ONCE (EXISTS ds, d', rq. RequestRectification(ds, d, d', rq))
+        RequestRectification(ds, d, d', rq)
     refine
-        IsAccurate(d, p)
+        IsInaccurate(d, p)
 
 rule "r_IsAutomatedDecision"
     whenever
@@ -690,7 +722,15 @@ rule "r_IsDirectTransmissionFeasible"
     whenever
         true
     refine
-        IsDirectTransmissionFeasible("GDPRSocial, Inc.", "Othertwit, Inc.")
+        IsDirectTransmissionFeasible("GDPRSocial, Inc.", x)
+
+rule "r_IsEffectiveRecipient"
+    whenever
+        Declaration(d)
+        HasText(d, "<h6>Recipients of your personal data</h6><p>Your personal data has been shared with the following entity: " + string_of_entity(e) + ".</p>")
+        NoteEntity(e)	
+    refine
+        IsEffectiveRecipient(d, e)
 
 rule "r_IsIdentityOfControllerOrRepresentative"
     whenever
@@ -795,6 +835,13 @@ rule "r_IsRecipientCategory"
     refine
         IsRecipientCategory(d, e)
 
+rule "r_IsRecipientRequest"
+    whenever
+        RequestRecipientInformation(ds, rq)
+    refine
+        Request(ds, rq, "GDPRSocial, Inc.")
+        IsRecipientRequest(rq)
+
 function string_of_data(
     d : data_id
 ) -> string
@@ -864,7 +911,7 @@ rule "r_IsStoragePeriod"
     refine
         IsStoragePeriod(d, c)
 
-# TODO: Discuss _
+# Note: The wildcard _ is used for the notification identifier, as notifications are not individually tracked.
 rule "r_NotifyOfErasure"
     whenever
         NotifyErasure(e, d)
@@ -916,7 +963,7 @@ rule "r_WithdrawConsent"
 
 rule "r_accuracy_deletion_new"
     whenever
-        NOT IsAccurate(d, p)
+        IsInaccurate(d, p)
         EXISTS c, ds'. ONCE (DataProcessing(pr, co, c, d) AND IsCollection(c, ds') AND HasPurpose(c, p))
     oblige
         (NOT UndueDataDelay(d)) UNTIL Delete(d)
@@ -928,7 +975,20 @@ replace
     by
         rule "r_accuracy_deletion_new"
 
+rule "r_portability_new"
+    whenever
+        ONCE (Request(ds, rq, c) AND IsPortabilityRequest(rq) AND SpecifiesNewController(rq, c'))
+        RequestResponse(ds, rq, rs)
+        ContainsData(rs, f)
+    oblige
+        Transmit(c, c', f)
+    enforceable causing effects
 
+replace
+    strengthen
+        article "20" paragraph "2"
+    by
+        rule "r_portability_new"
 
 note "### Not refined ###"
 	        
@@ -937,7 +997,7 @@ note "### Not refined ###"
 # Delete
 # HasCategory
 # Inform
-# IsCategory
+# Category
 # IsConsentRequest
 # IsErasureRequest
 # IsFurtherCopy
@@ -950,10 +1010,6 @@ note "### Not refined ###"
 # IsNecessaryForSpecialMedicalReasons
 # IsNecessaryForSubstantialPublicInterest
 # IsNecessaryForVitalInterests
-# IsPortabilityRequest
-# IsRecipientRequest
-# IsRectificationRequest
-# IsRestrictionRequest
 # IsSpecialData
 # LiftRestriction
 # RelatesToCriminalConvictionsOrOffences

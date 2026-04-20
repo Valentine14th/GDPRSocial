@@ -38,7 +38,6 @@ to_instrument = {
     "twitt.views.gdpr.RequestPortabilityView",
     "twitt.views.gdpr.RequestRestrictionView",
     "twitt.views.gdpr.RequestRecipientInfoView",
-    "twitt.views.gdpr.RequestFurtherCopyView",
     # Data collection views
     "twitt.views.social.SignUpView",
     "twitt.views.social.PostTwitView",

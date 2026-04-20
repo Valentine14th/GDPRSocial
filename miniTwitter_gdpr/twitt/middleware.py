@@ -4,6 +4,7 @@ given statistics consent, or for anonymous aggregate tracking).
 """
 import hashlib
 import time
+import uuid
 
 from django.utils.deprecation import MiddlewareMixin
 
@@ -43,6 +44,8 @@ class PageVisitMiddleware(MiddlewareMixin):
             if has_stats_consent:
                 track_user = user
 
+        print('Track user', track_user)
+
         elapsed_ms = 0
         start = getattr(request, '_pv_start', None)
         if start:
@@ -57,7 +60,9 @@ class PageVisitMiddleware(MiddlewareMixin):
 
         from twitt.models import PageVisit
         try:
+            pk = str(uuid.uuid4())[:8]
             PageVisit.objects.create(
+                id=pk,
                 user=track_user,
                 path=request.path,
                 method=request.method,

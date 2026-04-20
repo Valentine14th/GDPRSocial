@@ -1,316 +1,340 @@
-import os
-from subprocess import Popen, PIPE, STDOUT
-from datetime import datetime
-from time import sleep
-import random
-import sqlite3
-import requests
-#import redis
-from lorem_text import lorem
-from tools import Task, Subtask
-from random import randint
+"""
+Performance-benchmark driver for miniTwitter_gdpr.
 
-from django.apps import apps
+Scenarios
+---------
+  timeline          – GET the home timeline
+  post_tweet        – POST a new tweet
+  erase_tweet       – DELETE a specific tweet  (via /twit/delete/<uuid>/)
+  right_to_info     – GET  /gdpr/request/access/  (Art. 15 access request)
+  privacy_notices   – GET  /gdpr/notifications/
+  give_consent      – POST /gdpr/consent/  (give consent for statistics)
+  revoke_consent    – POST /gdpr/consent/  (revoke consent for statistics)
+
+Each scenario is measured under every combination of:
+  u  in {1, 10, 100}       users
+  n  in {100, 1000, 10000}  total tweets
+  c  in {none, statistics, statistics_ads}  consent level
+"""
+
+import os
+import signal
+import shutil
+import sqlite3
+import random
+from datetime import datetime
+from pathlib import Path
+from subprocess import Popen, PIPE, STDOUT, run as sp_run
+from time import sleep
+
+import requests
+from lorem_text import lorem
+from random import randint
+from tools import Task, Subtask
+
+# ── Paths ────────────────────────────────────────────────────────────────
+_DRIVER_DIR   = Path(__file__).resolve().parent            # drivers/
+_SUITE_DIR    = _DRIVER_DIR.parent                         # privacy_testsuite/
+_PROJECT_ROOT = _SUITE_DIR.parent.parent                   # miniTwitter_gdpr/
+_SNAPSHOT_DIR = _SUITE_DIR / "db_snapshots"
+
+# ── URLs ─────────────────────────────────────────────────────────────────
+BASE            = "http://127.0.0.1:8000"
+LOGIN_URL       = f"{BASE}/accounts/login/"
+TIMELINE_URL    = f"{BASE}/"
+POST_TWEET_URL  = f"{BASE}/post/twit/"
+DELETE_TWEET_URL = f"{BASE}/twit/delete/"          # + <uuid>/
+ACCESS_URL      = f"{BASE}/gdpr/request/access/"
+NOTIFICATIONS_URL = f"{BASE}/gdpr/notifications/"
+CONSENT_URL     = f"{BASE}/gdpr/consent/"
+
+# ── Constants ────────────────────────────────────────────────────────────
+CONFIGS        = [(1, 100), (10, 1000), (100, 10000)]   # (users, tweets)
+CONSENT_LEVELS = ["none", "statistics", "statistics_ads"]
+
+
+# =========================================================================
+#  Scenario
+# =========================================================================
 
 class Scenario:
 
-    login_url = "http://127.0.0.1:8000/accounts/login/"
-    timeline_url = "http://127.0.0.1:8000/"
-    add_message_url = "http://127.0.0.1:8000/post/twit/"
-    set_cookies_url = "http://127.0.0.1:8000/set-cookie-consent/"
-    request_delete_url = "http://127.0.0.1:8000/delete/"
-
-    def __init__(self, sc, app_cmd, database, policy):
+    def __init__(self, sc, app_cmd, database, policy, consent, env=None):
         self.sc = sc
         self.app_cmd = app_cmd
-        self.database = database
-        self.count = -1
+        self.database = database          # path to the *live* DB used by Django
         self.policy = policy
+        self.consent = consent            # consent level tag
+        self.env = env or dict(os.environ)
         self.log_filename = None
-        self.twitt_user = "auth_user" if policy == "uninstrumented" else "twitt_user"
+        self.proc = None
+        self.u = None
+        self.n = None
 
-    def generate_random_message(self, users):
-        author = random.choice(users)[0]
-        text = lorem.paragraph()
-        date = int(round(datetime.now().timestamp()))
-        if len(text) > 140:
-                scenarios = [
-                    Scenario('timeline', self.app_cmd, self.database, self.policy),
-                    Scenario('consent_timeline', self.app_cmd, self.database, self.policy),
-                ]
-        else:
-            text = text[:137] + '...'
-        return f'("{text}", "{date}", "{date}", "{author}", "{date}", "{date}")'
-        
-    def initialize(self, config):
-        """Function to be executed before running the measurements"""
-        self.u, self.n = config
-        pref = f'minitwit.initialize (sc={self.sc}, u={self.u}, n={self.n})'
-        
-        with Task(pref, 'Initializing database', cplx=True) as task:
-            # print(f"sysyem path {sys.path}")
-            with Subtask('Fetching users and tweets', task):
-                db = sqlite3.connect(self.database)
-                cur = db.cursor()
-                users = cur.execute(f"SELECT id FROM {self.twitt_user}").fetchall()
-                messages = cur.execute("SELECT id FROM twitt_twit").fetchall()
-                # print(f"users {users} messages {messages}")
-            if len(users) > self.u:
-                with Subtask(f'Deleting {len(users)-self.u} users', task):
-                    cur.execute(f"DELETE FROM {self.twitt_user} WHERE id IN (SELECT id FROM {self.twitt_user} ORDER BY id DESC LIMIT {len(users)-self.u})")
-                    users = cur.execute(f"SELECT id FROM {self.twitt_user}").fetchall()
-                    assert(len(users) == self.u)
+    # ── helpers ──────────────────────────────────────────────────────
+    def _snapshot_path(self):
+        return _SNAPSHOT_DIR / f"db_u{self.u}_n{self.n}_c{self.consent}.sqlite3"
 
-            elif len(users) < self.u:
-                with Subtask(f'Adding {self.u-len(users)} users', task):
-                    to_insert = [f'("user{i}", "user{i}@mail.com", "' + "pbkdf2_sha256$12000$iV0sZ7R8KrVJ$xcIuLw2+ucijlFbCtpRFIy3DxlIANgGjZxJP1pa4kVo=" + '", "0", "0", "firstname", "lastname", "1", "2023-01-01 00:00:00.000000")'
-                                for i in range(len(users), self.u)]
-                    cur.execute(f"INSERT INTO {self.twitt_user} (username, email, password, is_superuser, is_staff, first_name, last_name, is_active, date_joined) VALUES {','.join(to_insert)}")
-                    users = cur.execute(f"SELECT username FROM {self.twitt_user}").fetchall()
-                    assert(len(users) == self.u)
-
-            if len(messages) > self.n:
-                with Subtask(f'Deleting {len(messages)-self.n} messages', task):
-                    cur.execute(f"DELETE FROM twitt_twit WHERE id IN (SELECT id FROM twitt_twit ORDER BY id DESC LIMIT {len(messages)-self.n})")
-                    messages = cur.execute("SELECT id FROM twitt_twit").fetchall()
-                    # print(messages)
-                    assert(len(messages) == self.n)
-                    
-            elif len(messages) < self.n:
-                with Subtask(f'Adding {self.n-len(messages)} messages', task):
-                    # print("inside of adding m")
-                    to_insert = [self.generate_random_message(users) for _ in range(len(messages), self.n)]
-
-                    # print(to_insert)
-                    cur.execute(f"INSERT INTO twitt_twit (content, posted_on, updated_on, author_id, created_at, lastmodified_at) VALUES {','.join(to_insert)}")
-                    messages = cur.execute("SELECT id FROM twitt_twit").fetchall()
-                    assert(len(messages) == self.n)
-            
-            with Subtask('Committing and closing database', task):
-                cur.close()
-                db.commit()
-                db.close()
-                
-        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        log_filename = f'logs/multi_runs/{timestamp}_{self.sc}_{self.policy}.log'
-        self.log_filename = log_filename
-        self.start_process()
-        
-    def start_process(self):  
-        pref = f'minitwit.initialize (sc={self.sc}, u={self.u}, n={self.n})'
-        with Task(pref, 'Starting Minitwit Django application'):
-            with open(self.log_filename, 'a') as log_file:
-                try:
-                    #print(' '.join(self.app_cmd))
-                    self.proc = Popen(self.app_cmd, stdin=PIPE,  stdout=log_file, stderr=STDOUT, text=True)
-                    sleep(2)
-                except Exception as e:
-                    print(f"An error occurred: {e}")
-                    return None
-
-    def continue_(self):
-        """Function to be executed between two instances of the same measurement"""
-        pass
+    def _restore_db(self):
+        """Copy the pre-built snapshot over the live database."""
+        src = self._snapshot_path()
+        assert src.exists(), f"Snapshot not found: {src}"
+        shutil.copy2(src, self.database)
 
     def _user_session(self, i):
         session = requests.Session()
-        r = session.get(self.login_url)
-        csrf_token = session.cookies.get('csrftoken')
-        login_data = {
+        r = session.get(LOGIN_URL)
+        csrf = session.cookies.get("csrftoken")
+        r = session.post(LOGIN_URL, data={
             "username": f"user{i}",
             "password": "password",
-            "csrfmiddlewaretoken": csrf_token
-        }
-        r = session.post(self.login_url, data=login_data)
-        try:
-            assert(r.ok)
-        except:
-            print(r.text)
+            "csrfmiddlewaretoken": csrf,
+        })
+        assert r.ok, f"Login failed for user{i}: {r.status_code}"
         return session
 
     def _random_user_session(self):
-        i = randint(0, self.u - 1)
-        return self._user_session(i)
+        return self._user_session(randint(0, self.u - 1))
 
-    def run(self):
-        """Function performing the measurement"""
-        if self.sc == 'add_message':
-            with Task('minitwit.run', 'Measurement for scenario "Add message"'):
-                time_list = []
-                if not self.is_process_running():
-                    print("Django server process has terminated")
-                    return None
-                try:
-                    session = self._random_user_session()
-                    
-                    csrf_token = session.cookies.get('csrftoken')
-                    txt = lorem.paragraph()
-                    if len(txt) > 140:
-                        txt = txt[:137] + '...'
-                    data = {
-                        "content": txt,
-                        "csrfmiddlewaretoken": csrf_token
-                    }
-                        
-                    r = session.post(self.add_message_url, data=data, allow_redirects=False)
-                        
-                    t = r.elapsed.total_seconds()
-                except requests.exceptions.RequestException as e:
-                    print(f"An error occurred while adding a message: {e}")
-                return {'sc': self.sc, 'u': self.u, 'n': self.n, 't': t}
+    def _pick_random_tweet_id(self):
+        """Return a random tweet UUID from the live database."""
+        db = sqlite3.connect(self.database)
+        ids = [r[0] for r in db.execute(
+            "SELECT id FROM twitt_twit ORDER BY RANDOM() LIMIT 1").fetchall()]
+        db.close()
+        return ids[0] if ids else None
 
-        elif self.sc =='timeline':
-            with Task('django.run', 'Measurement for scenario "Timeline"'):
-                if not self.is_process_running():
-                    print("Django server process has terminated")
-                    return None
-                time_list = []
+    # ── lifecycle ────────────────────────────────────────────────────
+    def initialize(self, config):
+        self.u, self.n = config
+        pref = f"minitwit.init (sc={self.sc}, u={self.u}, n={self.n}, c={self.consent})"
 
-                try:
-                    session = self._random_user_session()
+        with Task(pref, "Restoring database snapshot"):
+            self._restore_db()
 
-                    r = session.get(self.timeline_url)
-                    assert(r.ok)
-                    t = r.elapsed.total_seconds()
-                except requests.exceptions.RequestException as e:
-                    print(f"An error occurred while loading the timeline: {e}")
-                return {'sc': self.sc, 'u': self.u, 'n': self.n,  't': t}
+        log_dir = _SUITE_DIR / "logs" / "multi_runs"
+        log_dir.mkdir(parents=True, exist_ok=True)
+        ts = datetime.now().strftime("%Y%m%d_%H%M%S")
+        self.log_filename = str(log_dir / f"{ts}_{self.sc}_{self.consent}_{self.policy}.log")
+        self._start_server()
 
-        elif self.sc == 'consent_timeline':
-            with Task('django.run', 'Measurement for scenario "Consent"'):
-                if not self.is_process_running():
-                    print("Django server process has terminated")
-                    return None
-                time_list = []
+    def _start_server(self):
+        pref = f"minitwit.init (sc={self.sc}, u={self.u}, n={self.n})"
+        with Task(pref, "Starting Django server"):
+            # Kill anything already on port 8000
+            sp_run(["fuser", "-k", "8000/tcp"],
+                   stdout=PIPE, stderr=PIPE)
+            sleep(0.5)
+            # Remove stale enforcer state so each run starts clean
+            state_file = _PROJECT_ROOT / "enfflash.state"
+            if state_file.exists():
+                state_file.unlink()
+            self._log_fh = open(self.log_filename, "a")
+            self.proc = Popen(self.app_cmd, stdin=PIPE,
+                              stdout=self._log_fh, stderr=STDOUT, text=True,
+                              cwd=str(_PROJECT_ROOT), env=self.env)
+            sleep(3)
 
-                try:
-                    session = self._random_user_session()
-
-                    csrf_token = session.cookies.get('csrftoken')
-                    data = {
-                        "accept": 'true',
-                        "csrfmiddlewaretoken": csrf_token
-                    }
-                    r = session.post(self.set_cookies_url, data=data, allow_redirects=False)
-                    t = r.elapsed.total_seconds()
-
-                    return {'sc': self.sc, 'u': self.u, 'n': self.n,  't': t}
-
-                except requests.exceptions.RequestException as e:
-                    print(f"An error occurred while adding a message: {e}")
-
-        elif self.sc == 'request_delete':
-            with Task('django.run', 'Measurement for scenario "Delete"'):
-                if not self.is_process_running():
-                    print("Django server process has terminated")
-                    return None
-                time_list = []
-
-                try:
-                    session = self._random_user_session()
-
-                    csrf_token = session.cookies.get('csrftoken')
-                    data = {
-                        "delete": 'true',
-                        "csrfmiddlewaretoken": csrf_token
-                    }
-                    r = session.post(self.request_delete_url, data=data, allow_redirects=False)
-                    t = r.elapsed.total_seconds()
-
-                    return {'sc': self.sc, 'u': self.u, 'n': self.n,  't': t}
-
-                except requests.exceptions.RequestException as e:
-                    print(f"An error occurred while requesting deletion: {e}")
-        
-    def finalize(self):
-        """Function to be executed after performing the measurements"""
-        with Task('minitwit.finalize', 'Killing Minitwit Django application'):
+    def continue_(self):
+        """Between repeated measurements – for erase_tweet we must restore."""
+        if self.sc == "erase_tweet":
+            # The tweet we deleted is gone; restore DB and restart server
             self.proc.kill()
-             
+            self.proc.wait()
+            self._log_fh.close()
+            self._restore_db()
+            self._start_server()
+
+    def finalize(self):
+        with Task("minitwit.finalize", "Killing Django server"):
+            if self.proc:
+                self.proc.kill()
+                self.proc.wait()
+                self.proc = None
+            if hasattr(self, '_log_fh') and self._log_fh:
+                self._log_fh.close()
+                self._log_fh = None
+            # Make sure port is freed
+            sp_run(["fuser", "-k", "8000/tcp"], stdout=PIPE, stderr=PIPE)
+            sleep(0.5)
+
     def is_process_running(self):
-        return self.proc.poll() is None
-    
-from django.conf import settings
-from django.db import connection
+        return self.proc is not None and self.proc.poll() is None
+
+    # ── measurement ──────────────────────────────────────────────────
+    def run(self):
+        result_base = {"sc": self.sc, "u": self.u, "n": self.n,
+                       "c": self.consent}
+
+        if not self.is_process_running():
+            print("Django server is not running!")
+            return None
+
+        try:
+            if self.sc == "timeline":
+                return self._run_timeline(result_base)
+            elif self.sc == "post_tweet":
+                return self._run_post_tweet(result_base)
+            elif self.sc == "erase_tweet":
+                return self._run_erase_tweet(result_base)
+            elif self.sc == "right_to_info":
+                return self._run_right_to_info(result_base)
+            elif self.sc == "privacy_notices":
+                return self._run_privacy_notices(result_base)
+            elif self.sc == "give_consent":
+                return self._run_give_consent(result_base)
+            elif self.sc == "revoke_consent":
+                return self._run_revoke_consent(result_base)
+        except requests.exceptions.RequestException as e:
+            print(f"Request error in {self.sc}: {e}")
+            return None
+
+    # ── individual workflows ─────────────────────────────────────────
+    def _run_timeline(self, base):
+        with Task("run", 'Scenario "timeline"'):
+            s = self._random_user_session()
+            r = s.get(TIMELINE_URL)
+            assert r.ok
+            print(r.elapsed.total_seconds())
+            return {**base, "t": r.elapsed.total_seconds()}
+
+    def _run_post_tweet(self, base):
+        with Task("run", 'Scenario "post_tweet"'):
+            s = self._random_user_session()
+            csrf = s.cookies.get("csrftoken")
+            txt = lorem.paragraph()[:137] + "..."
+            r = s.post(POST_TWEET_URL, data={
+                "content": txt,
+                "csrfmiddlewaretoken": csrf,
+            }, allow_redirects=False)
+            assert r.status_code == 302, f"post_tweet failed: {r.status_code}"
+            return {**base, "t": r.elapsed.total_seconds()}
+
+    def _run_erase_tweet(self, base):
+        with Task("run", 'Scenario "erase_tweet"'):
+            twit_id = self._pick_random_tweet_id()
+            if twit_id is None:
+                print("No tweets to delete")
+                return None
+            # Log in as the author of that tweet
+            db = sqlite3.connect(self.database)
+            author_id = db.execute(
+                "SELECT author_id FROM twitt_twit WHERE id=?", (twit_id,)
+            ).fetchone()[0]
+            username = db.execute(
+                "SELECT username FROM twitt_user WHERE id=?", (author_id,)
+            ).fetchone()[0]
+            db.close()
+
+            s = requests.Session()
+            r = s.get(LOGIN_URL)
+            csrf = s.cookies.get("csrftoken")
+            s.post(LOGIN_URL, data={
+                "username": username,
+                "password": "password",
+                "csrfmiddlewaretoken": csrf,
+            })
+            csrf = s.cookies.get("csrftoken")
+            url = f"{DELETE_TWEET_URL}{twit_id}/"
+            r = s.post(url, data={"csrfmiddlewaretoken": csrf},
+                       allow_redirects=False)
+            assert r.status_code == 302, f"erase_tweet failed: {r.status_code}"
+            return {**base, "t": r.elapsed.total_seconds()}
+
+    def _run_right_to_info(self, base):
+        with Task("run", 'Scenario "right_to_info"'):
+            s = self._random_user_session()
+            r = s.get(ACCESS_URL)
+            assert r.ok
+            return {**base, "t": r.elapsed.total_seconds()}
+
+    def _run_privacy_notices(self, base):
+        with Task("run", 'Scenario "privacy_notices"'):
+            s = self._random_user_session()
+            r = s.get(NOTIFICATIONS_URL)
+            assert r.ok
+            return {**base, "t": r.elapsed.total_seconds()}
+
+    def _run_give_consent(self, base):
+        with Task("run", 'Scenario "give_consent"'):
+            s = self._random_user_session()
+            csrf = s.cookies.get("csrftoken")
+            r = s.post(CONSENT_URL, data={
+                "give_consent": "statistics",
+                "csrfmiddlewaretoken": csrf,
+            }, allow_redirects=False)
+            assert r.status_code == 302, f"give_consent failed: {r.status_code}"
+            return {**base, "t": r.elapsed.total_seconds()}
+
+    def _run_revoke_consent(self, base):
+        with Task("run", 'Scenario "revoke_consent"'):
+            s = self._random_user_session()
+            csrf = s.cookies.get("csrftoken")
+            r = s.post(CONSENT_URL, data={
+                "revoke_consent": "statistics",
+                "csrfmiddlewaretoken": csrf,
+            }, allow_redirects=False)
+            assert r.status_code == 302, f"revoke_consent failed: {r.status_code}"
+            return {**base, "t": r.elapsed.total_seconds()}
+
+
+# =========================================================================
+#  Application
+# =========================================================================
 
 class Application:
 
-    app_cmd =  ["python3", "manage.py", "runserver", "127.0.0.1:8000", "--noreload"]
-    database = "db.sqlite3"
+    app_cmd  = ["python3", "manage.py", "runserver", "127.0.0.1:8000", "--noreload"]
+    database = str(_PROJECT_ROOT / "db.sqlite3")
+
+    # Default enforcer path matching the project Makefile (ENFGUARD ?= ~/Git/whyenf/enfguard)
+    enfguard_exe = str(Path.home() / "Git" / "whyenf" / "enfguard")
 
     def start(self, policy, exe):
-        self.app_cmd += [f"--INSTRLIB_EXE={exe}"]
-        self.twitt_user = "auth_user" if policy == "uninstrumented" else "twitt_user"
-        
-        """Function to be executed before running any scenarios"""
-        with Task('minitwit.start', 'Starting evaluation') as task:
-            if policy == 'uninstrumented':
-                self.database = "benchmark/privacy_testsuite/baseline/minitwit_django_adapted/db.sqlite3"
-
-            with Subtask('Opening database', task):
-                db = sqlite3.connect(self.database)
-                cur = db.cursor()
-                
-            with Subtask('Cleaning database', task):
-                cur.execute(f"DELETE FROM {self.twitt_user} WHERE 1=1")
-                cur.execute(f"DELETE FROM twitt_twit WHERE 1=1")
-                cur.execute(f"DELETE FROM sqlite_sequence WHERE name IN ('{self.twitt_user}', 'twitt_twit')")
-                
-            with Subtask('Committing and closing database', task):
-                cur.close()
-                db.commit()
-                db.close()
-                
-            #with Subtask('Cleaning redis database', task):
-            #    r = redis.StrictRedis(host='localhost', port=6379, db=0)
-            #    r.flushdb()
-            #    db_size = r.dbsize()
-            #    print(f"Database size: {db_size}")
+        self.policy = policy
+        self._base_cmd = list(self.app_cmd)
+        self._env = dict(os.environ)
+        self._env["INSTRLIB_EXE"] = exe if exe else self.enfguard_exe
+        with Task("minitwit.start", "Preparing evaluation"):
+            pass   # DB preparation is per-snapshot, handled in Scenario.initialize
 
     def stop(self):
-        """Function to be executed after running all scenarios"""
-        with Task('minitwit.stop', 'Stopping evaluation'):
+        with Task("minitwit.stop", "Evaluation finished"):
             pass
-            
-    def scenarios(self, policy):
-        """Return the list of available scenarios"""
-        with Task('minitwit.scenarios', 'Computing scenarios'):
-            if policy == 'uninstrumented':
-                self.app_cmd  = ["python3", "benchmark/privacy_testsuite/baseline/minitwit_django_adapted/manage.py", "runserver", "127.0.0.1:8000", "--noreload"]
-            elif policy is not None:
-                self.app_cmd += [f"--INSTRLIB_FORMULA=policies/{policy}.mfotl",
-                                 f"--INSTRLIB_SIG=policies/consent.sig"]
 
-            scenarios = [
-                Scenario('add_message', self.app_cmd, self.database, policy),
-                Scenario('timeline', self.app_cmd, self.database, policy),
-                Scenario('consent_timeline', self.app_cmd, self.database, policy),
+    def scenarios(self, policy):
+        with Task("minitwit.scenarios", "Building scenario list"):
+            cmd = list(self._base_cmd)
+            env = dict(self._env)
+            if policy and policy != "uninstrumented":
+                env["INSTRLIB_FORMULA"] = f"policies/{policy}.mfotl"
+                env["INSTRLIB_SIG"] = "policies/consent.sig"
+
+            scenario_names = [
+                "timeline",
+                "post_tweet",
+                "erase_tweet",
+                "right_to_info",
+                "privacy_notices",
+                "give_consent",
+                "revoke_consent",
             ]
 
-            if policy != 'uninstrumented':
-                scenarios.append(
-                    Scenario('request_delete', self.app_cmd, self.database, policy)
-                )
+            scenarios = []
+            for sc_name in scenario_names:
+                for consent in CONSENT_LEVELS:
+                    scenarios.append(
+                        Scenario(sc_name, cmd, self.database, policy, consent, env)
+                    )
         return scenarios
 
     def configurations(self):
-        """Return the list of available parameter configurations"""
-        with Task('minitwit.configurations', 'Computing configurations'):
-            # n: number of messages
-            N_n = 1000
-            ns = [10**i for i in range(2, 7)] 
-            # up: number of users
-            N_u = 1000
-            us = [10,100,1000] # add points: 5000, 100000(?)
-            # configs = us x ns
-            configs = [(N_u, n) for n in ns]# + [(N_n, u) for u in us]
-
+        with Task("minitwit.configurations", "Building configurations"):
+            configs = list(CONFIGS)
         return configs
-    
+
     def dep_vars(self):
-        """Return the list of the dependent vars in the results"""
         return ["t"]
 
     def indep_vars(self):
-        """Return the list of the independent vars in the results"""
-        return ["sc", "u", "n"]
+        return ["sc", "u", "n", "c"]

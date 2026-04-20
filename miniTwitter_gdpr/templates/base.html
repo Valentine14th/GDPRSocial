@@ -95,10 +95,13 @@
             <div class="col-md-4 text-md-center">
                 {% if request.user.is_authenticated %}
                 <a href="{% url 'gdpr_consent' %}" class="text-decoration-none small me-3">
-                    <i class="bi bi-shield-check me-1"></i>Privacy &amp; Consent
+                    <i class="bi bi-shield-check me-1"></i>Consent
                 </a>
-                <a href="{% url 'gdpr_dashboard' %}" class="text-decoration-none small">
+                <a href="{% url 'gdpr_dashboard' %}" class="text-decoration-none small me-3">
                     <i class="bi bi-file-earmark-lock me-1"></i>My Data
+                </a>
+                <a href="{% url 'gdpr_notifications' %}" class="text-decoration-none small">
+                    <i class="bi bi-bell me-1"></i>Privacy Notices
                 </a>
                 {% endif %}
             </div>

@@ -24,17 +24,17 @@ class Ad(models.Model):
 		return self.title
 
 
-def info_ad(ad):
+def info_ad_impression(imp):
     try:
-        return str(object.__getattribute__(ad, 'title'))
+        return str(object.__getattribute__(imp, 'user'))
     except:
         return ""
-	
+
 
 @InstrumentORM(
     logger,
     {"AdImpression.ad", "AdImpression.created_at"},
-    info=info_ad, events={'read', 'write'}
+    info=info_ad_impression, events={'read', 'write'}
 )
 class AdImpression(models.Model):
 	"""Records that an ad was shown to a user."""
@@ -45,7 +45,7 @@ class AdImpression(models.Model):
 
 def info_ad_click(click):
     try:
-        return str(object.__getattribute__(click, 'ad'))
+        return str(object.__getattribute__(click, 'user'))
     except:
         return ""
 

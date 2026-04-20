@@ -12,6 +12,7 @@ from ambient_toolbox.models import CommonInfo  # type: ignore
 
 from instrlib.django.orm import InstrumentORM
 from twitt.enforcer import logger
+from twitt.classifier import classify_text
 
 
 # =========================================================================
@@ -32,10 +33,31 @@ def info_user(user):
 class User(AbstractUser):
 
 	def delete_data(self):
+		"""Delete ALL personal data associated with this user (Art. 17 GDPR)."""
+		# Content authored by the user
 		self.twit.all().delete()
+		self.reply_set.all().delete()
+		self.reposts.all().delete()
+		self.likes.all().delete()
+		# Direct messages (sent and received)
+		self.sent_messages.all().delete()
+		self.received_messages.all().delete()
+		# Social graph
 		self.follower.all().delete()
 		self.following.all().delete()
-
+		# GDPR / consent records
+		from twitt.models.gdpr import ConsentRecord, GDPRNotification
+		ConsentRecord.objects.filter(user=self).delete()
+		GDPRNotification.objects.filter(user=self).delete()
+		# Ad interactions
+		from twitt.models.ads import AdImpression, AdClick
+		AdImpression.objects.filter(user=self).delete()
+		AdClick.objects.filter(user=self).delete()
+		# Statistics
+		from twitt.models.statistics import PageVisit
+		PageVisit.objects.filter(user=self).delete()
+		# User object
+		self.delete()
 
 def info_follow(follow):
 	try:
@@ -76,6 +98,8 @@ class Twit(CommonInfo):
 	posted_on  : models.DateTimeField = models.DateTimeField(default=now)
 	updated_on : models.DateTimeField = models.DateTimeField(default=now, db_index=True)
 	author     : models.ForeignKey    = models.ForeignKey(User, related_name='twit', db_index=True, on_delete=models.CASCADE)
+	special_categories = models.JSONField(default=list, blank=True,
+		help_text='Auto-detected special data categories (Art. 9 GDPR)')
 
 	def save(self, *args, **kwargs):
 		if self.posted_on is None:
@@ -83,6 +107,7 @@ class Twit(CommonInfo):
 			self.updated_on = now()
 		else:
 			self.updated_on = now()
+		self.special_categories = classify_text(self.content)
 		super(Twit, self).save(*args, **kwargs)
 
 
@@ -134,6 +159,12 @@ class Reply(models.Model):
 	author = models.ForeignKey(User, on_delete=models.CASCADE, related_name='reply_set')
 	content = models.CharField(max_length=280)
 	created_at = models.DateTimeField(default=now)
+	special_categories = models.JSONField(default=list, blank=True,
+		help_text='Auto-detected special data categories (Art. 9 GDPR)')
+
+	def save(self, *args, **kwargs):
+		self.special_categories = classify_text(self.content)
+		super().save(*args, **kwargs)
 
 
 def info_repost(repost):
@@ -177,6 +208,12 @@ class DirectMessage(models.Model):
 	content = models.TextField(max_length=1000)
 	is_read = models.BooleanField(default=False)
 	created_at = models.DateTimeField(default=now)
+	special_categories = models.JSONField(default=list, blank=True,
+		help_text='Auto-detected special data categories (Art. 9 GDPR)')
+
+	def save(self, *args, **kwargs):
+		self.special_categories = classify_text(self.content)
+		super().save(*args, **kwargs)
 
 	class Meta:
 		ordering = ['-created_at']

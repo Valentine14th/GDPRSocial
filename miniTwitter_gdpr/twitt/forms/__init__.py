@@ -23,7 +23,6 @@ from twitt.forms.gdpr import (                          # noqa: F401
     ObjectionForm,
     ErasureForm,
     PortabilityForm,
-    RestrictionForm,
     RecipientInfoForm,
     AdminClaimForm,
     AdminLiftRestrictionForm,

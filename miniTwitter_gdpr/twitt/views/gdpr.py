@@ -18,7 +18,7 @@ from twitt.models import (
 )
 from twitt.forms import (
     SpecialConsentForm, RectificationForm, ContestAccuracyForm,
-    ObjectionForm, ErasureForm, PortabilityForm, RestrictionForm,
+    ObjectionForm, ErasureForm, PortabilityForm,
     RecipientInfoForm, AdminClaimForm, AdminLiftRestrictionForm,
     AdminSendDataForm,
 )
@@ -91,25 +91,35 @@ class ConsentManagementView(LoginRequiredMixin, View):
 
 
 class SpecialConsentView(LoginRequiredMixin, View):
-    """Give consent for special data categories."""
+    """Give or revoke consent for special data categories."""
     template_name = 'gdpr/special_consent.html'
 
     def get(self, request, *args, **kwargs):
-        return TemplateResponse(request, self.template_name, {'form': SpecialConsentForm()})
+        existing = ConsentRecord.objects.filter(
+            user=request.user).exclude(special_category='')
+        return TemplateResponse(request, self.template_name, {
+            'form': SpecialConsentForm(),
+            'existing_consents': existing,
+        })
 
     def post(self, request, *args, **kwargs):
+        if 'revoke' in request.POST:
+            pk = request.POST['revoke']
+            ConsentRecord.objects.filter(pk=pk, user=request.user).delete()
+            return redirect('gdpr_special_consent')
         form = SpecialConsentForm(request.POST)
         if form.is_valid():
-            ConsentRecord.objects.update_or_create(
+            ConsentRecord.objects.get_or_create(
                 user=request.user,
                 purpose=form.cleaned_data['purpose'],
                 special_category=form.cleaned_data['special_category'],
                 defaults={'is_active': True})
-        return redirect('gdpr_dashboard')
+        return redirect('gdpr_special_consent')
 
 
 class RequestAccessView(LoginRequiredMixin, View):
-    """Request access to all personal data (Art. 15)."""
+    """Request access to all personal data (Art. 15) and optionally
+    data portability to another controller (Art. 20)."""
     template_name = 'gdpr/request_access.html'
 
     def get(self, request, *args, **kwargs):
@@ -119,6 +129,11 @@ class RequestAccessView(LoginRequiredMixin, View):
             'gdpr_request_id': rq_id})
 
     def post(self, request, *args, **kwargs):
+        nc = request.POST.get('new_controller', '').strip()
+        rq_id = request.POST.get('gdpr_request_id', '')
+        if nc:
+            GDPRRequest.objects.filter(pk=rq_id).update(
+                request_type='portability', new_controller=nc)
         return redirect('gdpr_my_requests')
 
 
@@ -137,19 +152,20 @@ class RequestRectificationView(LoginRequiredMixin, View):
         form = RectificationForm(request.POST)
         if form.is_valid():
             rq_id = request.POST.get('gdpr_request_id', '')
+            data_id = form.get_data_id(request.user)
             GDPRRequest.objects.filter(pk=rq_id).update(
-                data_id=form.cleaned_data['data_id'],
+                data_id=data_id,
                 new_data=form.cleaned_data['new_data'])
         return redirect('gdpr_my_requests')
 
 
 class ContestAccuracyView(LoginRequiredMixin, View):
-    """Contest the accuracy of personal data (Art. 16)."""
+    """Contest accuracy & request restriction of processing (Art. 16 + 18)."""
     template_name = 'gdpr/contest_accuracy.html'
 
     def get(self, request, *args, **kwargs):
         rq_id = _new_gdpr_request_id()
-        GDPRRequest.objects.create(id=rq_id, user=request.user, request_type='rectification')
+        GDPRRequest.objects.create(id=rq_id, user=request.user, request_type='restriction')
         return TemplateResponse(request, self.template_name, {
             'form': ContestAccuracyForm(),
             'gdpr_request_id': rq_id})
@@ -158,9 +174,18 @@ class ContestAccuracyView(LoginRequiredMixin, View):
         form = ContestAccuracyForm(request.POST)
         if form.is_valid():
             rq_id = request.POST.get('gdpr_request_id', '')
+            data_id = form.cleaned_data['data_id']
+            purpose = form.cleaned_data['purpose']
             GDPRRequest.objects.filter(pk=rq_id).update(
-                data_id=form.cleaned_data['data_id'],
-                new_data=form.cleaned_data['new_data'])
+                data_id=data_id,
+                new_data=form.cleaned_data['new_data'],
+                purpose=purpose)
+            try:
+                rq = GDPRRequest.objects.get(pk=rq_id)
+                DataRestriction.objects.create(
+                    request=rq, data_id=data_id, purpose=purpose)
+            except GDPRRequest.DoesNotExist:
+                pass
         return redirect('gdpr_my_requests')
 
 
@@ -200,58 +225,28 @@ class RequestErasureView(LoginRequiredMixin, View):
         form = ErasureForm(request.POST)
         if form.is_valid():
             rq_id = request.POST.get('gdpr_request_id', '')
-            GDPRRequest.objects.filter(pk=rq_id).update(
-                data_id=form.cleaned_data['data_id'])
+            data_id = form.get_data_id(request.user)
+            GDPRRequest.objects.filter(pk=rq_id).update(data_id=data_id)
         return redirect('gdpr_my_requests')
 
 
 class RequestPortabilityView(LoginRequiredMixin, View):
-    """Request data portability (Art. 20)."""
-    template_name = 'gdpr/request_portability.html'
+    """Redirects to the unified access/portability view."""
 
     def get(self, request, *args, **kwargs):
-        rq_id = _new_gdpr_request_id()
-        GDPRRequest.objects.create(id=rq_id, user=request.user, request_type='portability')
-        return TemplateResponse(request, self.template_name, {
-            'form': PortabilityForm(),
-            'gdpr_request_id': rq_id})
+        return redirect('gdpr_request_access')
 
     def post(self, request, *args, **kwargs):
-        form = PortabilityForm(request.POST)
-        if form.is_valid():
-            rq_id = request.POST.get('gdpr_request_id', '')
-            GDPRRequest.objects.filter(pk=rq_id).update(
-                new_controller=form.cleaned_data.get('new_controller', ''))
-        return redirect('gdpr_my_requests')
+        return redirect('gdpr_request_access')
 
 
 class RequestRestrictionView(LoginRequiredMixin, View):
-    """Request restriction of processing (Art. 18)."""
-    template_name = 'gdpr/request_restriction.html'
-
+    """Redirect to contest accuracy (restriction is part of that flow)."""
     def get(self, request, *args, **kwargs):
-        rq_id = _new_gdpr_request_id()
-        GDPRRequest.objects.create(id=rq_id, user=request.user, request_type='restriction')
-        return TemplateResponse(request, self.template_name, {
-            'form': RestrictionForm(),
-            'gdpr_request_id': rq_id})
+        return redirect('gdpr_contest_accuracy')
 
     def post(self, request, *args, **kwargs):
-        form = RestrictionForm(request.POST)
-        if form.is_valid():
-            rq_id = request.POST.get('gdpr_request_id', '')
-            GDPRRequest.objects.filter(pk=rq_id).update(
-                data_id=form.cleaned_data['data_id'],
-                purpose=form.cleaned_data['purpose'])
-            try:
-                rq = GDPRRequest.objects.get(pk=rq_id)
-                DataRestriction.objects.create(
-                    request=rq,
-                    data_id=form.cleaned_data['data_id'],
-                    purpose=form.cleaned_data['purpose'])
-            except GDPRRequest.DoesNotExist:
-                pass
-        return redirect('gdpr_my_requests')
+        return redirect('gdpr_contest_accuracy')
 
 
 class RequestRecipientInfoView(LoginRequiredMixin, View):
@@ -267,24 +262,6 @@ class RequestRecipientInfoView(LoginRequiredMixin, View):
 
     def post(self, request, *args, **kwargs):
         form = RecipientInfoForm(request.POST)
-        if form.is_valid():
-            rq_id = request.POST.get('gdpr_request_id', '')
-            GDPRRequest.objects.filter(pk=rq_id).update(
-                data_id=form.cleaned_data['data_id'])
-        return redirect('gdpr_my_requests')
-
-
-class RequestFurtherCopyView(LoginRequiredMixin, View):
-    """Request an additional copy of personal data (Art. 15(3))."""
-    template_name = 'gdpr/request_further_copy.html'
-
-    def get(self, request, *args, **kwargs):
-        rq_id = _new_gdpr_request_id()
-        GDPRRequest.objects.create(id=rq_id, user=request.user, request_type='further_copy')
-        return TemplateResponse(request, self.template_name, {
-            'gdpr_request_id': rq_id})
-
-    def post(self, request, *args, **kwargs):
         return redirect('gdpr_my_requests')
 
 

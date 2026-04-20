@@ -31,7 +31,6 @@ class GDPRRequest(models.Model):
 		('portability', 'Portability Request'),
 		('objection', 'Objection'),
 		('recipient', 'Recipient Info Request'),
-		('further_copy', 'Further Copy Request'),
 	]
 	STATUS_CHOICES = [
 		('pending', 'Pending'),

@@ -10,7 +10,7 @@ from django.urls import path, include # type: ignore
 from .views import (
 	# Social / core
 	SignUpView, FollowUserView, custom_logout, AccountProfileView,
-	PostTwitView, FollowListView, EditTwitView, HomeView, MyTwitsView,
+	PostTwitView, FollowListView, EditTwitView, HomeView, FeedMoreView, MyTwitsView,
 	delete_twit,
 	TwitDetailView, LikeTwitView, UnlikeTwitView, PostReplyView,
 	RepostTwitView, InboxView, SendMessageView,
@@ -18,7 +18,7 @@ from .views import (
 	GDPRDashboardView, ConsentManagementView, SpecialConsentView,
 	RequestAccessView, RequestRectificationView, ContestAccuracyView,
 	RequestObjectionView, RequestErasureView, RequestPortabilityView,
-	RequestRestrictionView, RequestRecipientInfoView, RequestFurtherCopyView,
+	RequestRestrictionView, RequestRecipientInfoView,
 	MyRequestsView, NotificationsView,
 	# Admin views
 	AdminDashboardView, AdminClaimView, AdminLiftRestrictionView,
@@ -34,6 +34,7 @@ urlpatterns = [
 
 	# ── Home ─────────────────────────────────────────────────────────
 	path('', HomeView.as_view(), name='home'),
+	path('feed/more/', FeedMoreView.as_view(), name='feed_more'),
 
 	# ── Auth / Account ───────────────────────────────────────────────
 	path('accounts/profile/', AccountProfileView.as_view(), name='profile'),
@@ -73,7 +74,6 @@ urlpatterns = [
 	path('gdpr/request/portability/', RequestPortabilityView.as_view(), name='gdpr_request_portability'),
 	path('gdpr/request/restriction/', RequestRestrictionView.as_view(), name='gdpr_request_restriction'),
 	path('gdpr/request/recipient/', RequestRecipientInfoView.as_view(), name='gdpr_request_recipient'),
-	path('gdpr/request/copy/', RequestFurtherCopyView.as_view(), name='gdpr_request_further_copy'),
 	path('gdpr/requests/', MyRequestsView.as_view(), name='gdpr_my_requests'),
 	path('gdpr/notifications/', NotificationsView.as_view(), name='gdpr_notifications'),
 

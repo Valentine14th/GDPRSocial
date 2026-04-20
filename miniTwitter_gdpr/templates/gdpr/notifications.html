@@ -1,8 +1,8 @@
 {% extends 'base.html' %}
-{% block title %}Notifications{% endblock %}
+{% block title %}Privacy Notices{% endblock %}
 {% block content %}
 <div class="container">
-    <h2 class="mb-4"><i class="bi bi-bell me-2"></i>GDPR Notifications</h2>
+    <h2 class="mb-4"><i class="bi bi-bell me-2"></i>Privacy Notices</h2>
     {% if notifications %}
     {% for n in notifications %}
     <div class="card mb-2">
@@ -18,7 +18,7 @@
     {% else %}
     <div class="text-center text-body-secondary py-5">
         <i class="bi bi-bell-slash" style="font-size:2rem;"></i>
-        <p class="mt-2">No notifications.</p>
+        <p class="mt-2">No notices.</p>
     </div>
     {% endif %}
     <a href="{% url 'gdpr_dashboard' %}" class="btn btn-link mt-3 p-0"><i class="bi bi-arrow-left me-1"></i>Back to dashboard</a>

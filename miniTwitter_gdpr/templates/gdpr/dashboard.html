@@ -22,15 +22,12 @@
 
                     <h4><i class="bi bi-file-earmark-text me-1"></i>Your Rights</h4>
                     <ul>
-                        <li><a href="{% url 'gdpr_request_access' %}">Request access to your data</a> <span class="text-body-secondary">(Art.&nbsp;15)</span></li>
+                        <li><a href="{% url 'gdpr_request_access' %}">Request access to your data / data portability</a> <span class="text-body-secondary">(Art.&nbsp;15 / Art.&nbsp;20)</span></li>
                         <li><a href="{% url 'gdpr_request_rectification' %}">Request rectification</a> <span class="text-body-secondary">(Art.&nbsp;16)</span></li>
-                        <li><a href="{% url 'gdpr_contest_accuracy' %}">Contest data accuracy</a> <span class="text-body-secondary">(Art.&nbsp;16)</span></li>
+                        <li><a href="{% url 'gdpr_contest_accuracy' %}">Contest accuracy &amp; restrict processing</a> <span class="text-body-secondary">(Art.&nbsp;16 / Art.&nbsp;18)</span></li>
                         <li><a href="{% url 'gdpr_request_erasure' %}">Request erasure</a> <span class="text-body-secondary">(Art.&nbsp;17)</span></li>
-                        <li><a href="{% url 'gdpr_request_restriction' %}">Request restriction of processing</a> <span class="text-body-secondary">(Art.&nbsp;18)</span></li>
-                        <li><a href="{% url 'gdpr_request_portability' %}">Request data portability</a> <span class="text-body-secondary">(Art.&nbsp;20)</span></li>
                         <li><a href="{% url 'gdpr_request_objection' %}">Object to processing</a> <span class="text-body-secondary">(Art.&nbsp;21)</span></li>
                         <li><a href="{% url 'gdpr_request_recipient' %}">Request recipient information</a> <span class="text-body-secondary">(Art.&nbsp;15(1)(c))</span></li>
-                        <li><a href="{% url 'gdpr_request_further_copy' %}">Request an additional data copy</a> <span class="text-body-secondary">(Art.&nbsp;15(3))</span></li>
                     </ul>
                 </div>
             </div>
@@ -46,12 +43,12 @@
                         </div>
                         <div>
                             <span class="fs-3 fw-bold text-danger">{{ unread_notifications }}</span>
-                            <div class="text-body-secondary small">Unread notifications</div>
+                            <div class="text-body-secondary small">Unread privacy notices</div>
                         </div>
                     </div>
                     <div class="d-flex gap-2">
                         <a href="{% url 'gdpr_my_requests' %}" class="btn btn-sm btn-outline-primary">View requests</a>
-                        <a href="{% url 'gdpr_notifications' %}" class="btn btn-sm btn-outline-primary">View notifications</a>
+                        <a href="{% url 'gdpr_notifications' %}" class="btn btn-sm btn-outline-primary">View privacy notices</a>
                     </div>
                 </div>
             </div>
@@ -68,6 +65,19 @@
                 </div>
             </div>
             {% endif %}
+
+            <div class="card border-danger mt-3">
+                <div class="card-body">
+                    <h4 class="text-danger"><i class="bi bi-trash me-1"></i>Delete All My Data</h4>
+                    <p class="small text-body-secondary mb-2">
+                        Want to erase everything? You can request the deletion of <strong>all</strong> your personal data
+                        (twits, replies, messages, likes, follows, ad data, and more) in one step.
+                    </p>
+                    <a href="{% url 'gdpr_request_erasure' %}" class="btn btn-outline-danger btn-sm">
+                        <i class="bi bi-trash me-1"></i>Request Full Erasure
+                    </a>
+                </div>
+            </div>
         </div>
     </div>
 
