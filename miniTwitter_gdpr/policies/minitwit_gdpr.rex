@@ -429,7 +429,7 @@ assume true IsTransfer
 assume true IsTransferBasis
     """Irrelevant since no transfers are taking place."""
     
-assume true IsUnableToConsent
+assume false IsUnableToConsent
     """When creating an account, users must self-certify that they are physically and legally able to consent."""
 
 assume true ReportLastResortTransfer
@@ -484,12 +484,9 @@ note "### Refinement to system events ###"
 
 rule "r_IsCompatibleWithPurpose"
     whenever
-        a = "post_twit" OR a = "view_Twit" or a = "edit_Twit" OR a = "view_User" OR a = "edit_PageVisit" OR a = "view_PageVisit" OR a = "view_AdImpression" OR a = "edit_AdImpression"
+        (p = "service" AND p' = "service") OR (p = "personalized_ad" AND p' = "personalized_ad") OR (p = "statistics" AND p' = "statistics")
     refine
-        IsCompatibleWithPurpose(a, "service")
-        IsCompatibleWithPurpose(a, "personalized_ad")
-        IsCompatibleWithPurpose(a, "statistics")
-
+        IsCompatibleWithPurpose(p, p')
 
 rule "r_AutomatedDecision"
     """The only form of automated decision-making / profiling taking place concerns the selection of personalized ads. Otherwise, no profiling occurs."""
@@ -964,7 +961,7 @@ rule "r_WithdrawConsent"
 rule "r_accuracy_deletion_new"
     whenever
         IsInaccurate(d, p)
-        EXISTS c, ds'. ONCE (DataProcessing(pr, co, c, d) AND IsCollection(c, ds') AND HasPurpose(c, p))
+        ONCE (EXISTS c, ds'. DataProcessing(pr, co, c, d) AND IsCollection(c, ds') AND HasPurpose(c, p))
     oblige
         (NOT UndueDataDelay(d)) UNTIL Delete(d)
     transparently enforceable causing effects

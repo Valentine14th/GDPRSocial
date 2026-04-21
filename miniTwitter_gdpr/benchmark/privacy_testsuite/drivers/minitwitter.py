@@ -37,6 +37,7 @@ _DRIVER_DIR   = Path(__file__).resolve().parent            # drivers/
 _SUITE_DIR    = _DRIVER_DIR.parent                         # privacy_testsuite/
 _PROJECT_ROOT = _SUITE_DIR.parent.parent                   # miniTwitter_gdpr/
 _SNAPSHOT_DIR = _SUITE_DIR / "db_snapshots"
+_BASELINE_ROOT = _SUITE_DIR / "baseline" / "minitwitter_bl"  # stripped copy (no enforcement)
 
 # ── URLs ─────────────────────────────────────────────────────────────────
 BASE            = "http://127.0.0.1:8000"
@@ -49,8 +50,8 @@ NOTIFICATIONS_URL = f"{BASE}/gdpr/notifications/"
 CONSENT_URL     = f"{BASE}/gdpr/consent/"
 
 # ── Constants ────────────────────────────────────────────────────────────
-CONFIGS        = [(1, 100), (10, 1000), (100, 10000)]   # (users, tweets)
-CONSENT_LEVELS = ["none", "statistics", "statistics_ads"]
+CONFIGS        = [(1, 100), (10, 1000)]#, (100, 10000)]   # (users, tweets)
+CONSENT_LEVELS = ["none"]#, "statistics", "statistics_ads"]
 
 
 # =========================================================================
@@ -59,13 +60,15 @@ CONSENT_LEVELS = ["none", "statistics", "statistics_ads"]
 
 class Scenario:
 
-    def __init__(self, sc, app_cmd, database, policy, consent, env=None):
+    def __init__(self, sc, app_cmd, database, policy, consent, env=None,
+                 project_root=None):
         self.sc = sc
         self.app_cmd = app_cmd
         self.database = database          # path to the *live* DB used by Django
         self.policy = policy
         self.consent = consent            # consent level tag
         self.env = env or dict(os.environ)
+        self.project_root = project_root or _PROJECT_ROOT
         self.log_filename = None
         self.proc = None
         self.u = None
@@ -75,11 +78,21 @@ class Scenario:
     def _snapshot_path(self):
         return _SNAPSHOT_DIR / f"db_u{self.u}_n{self.n}_c{self.consent}.sqlite3"
 
+    def _state_snapshot_path(self):
+        return _SNAPSHOT_DIR / f"state_u{self.u}_n{self.n}_c{self.consent}.bin"
+
     def _restore_db(self):
-        """Copy the pre-built snapshot over the live database."""
+        """Copy the pre-built snapshot (DB + enforcer state) over live files."""
         src = self._snapshot_path()
         assert src.exists(), f"Snapshot not found: {src}"
         shutil.copy2(src, self.database)
+        # Restore enforcer state for enforced runs
+        state_src = self._state_snapshot_path()
+        state_dst = self.project_root / "enfflash.state"
+        if state_src.exists():
+            shutil.copy2(state_src, state_dst)
+        elif state_dst.exists():
+            state_dst.unlink()
 
     def _user_session(self, i):
         session = requests.Session()
@@ -125,14 +138,10 @@ class Scenario:
             sp_run(["fuser", "-k", "8000/tcp"],
                    stdout=PIPE, stderr=PIPE)
             sleep(0.5)
-            # Remove stale enforcer state so each run starts clean
-            state_file = _PROJECT_ROOT / "enfflash.state"
-            if state_file.exists():
-                state_file.unlink()
             self._log_fh = open(self.log_filename, "a")
             self.proc = Popen(self.app_cmd, stdin=PIPE,
                               stdout=self._log_fh, stderr=STDOUT, text=True,
-                              cwd=str(_PROJECT_ROOT), env=self.env)
+                              cwd=str(self.project_root), env=self.env)
             sleep(3)
 
     def continue_(self):
@@ -195,7 +204,6 @@ class Scenario:
             s = self._random_user_session()
             r = s.get(TIMELINE_URL)
             assert r.ok
-            print(r.elapsed.total_seconds())
             return {**base, "t": r.elapsed.total_seconds()}
 
     def _run_post_tweet(self, base):
@@ -285,16 +293,19 @@ class Scenario:
 class Application:
 
     app_cmd  = ["python3", "manage.py", "runserver", "127.0.0.1:8000", "--noreload"]
-    database = str(_PROJECT_ROOT / "db.sqlite3")
 
     # Default enforcer path matching the project Makefile (ENFGUARD ?= ~/Git/whyenf/enfguard)
     enfguard_exe = str(Path.home() / "Git" / "whyenf" / "enfguard")
 
     def start(self, policy, exe):
         self.policy = policy
+        self.is_baseline = (policy == "baseline")
+        self._project_root = _BASELINE_ROOT if self.is_baseline else _PROJECT_ROOT
+        self.database = str(self._project_root / "db.sqlite3")
         self._base_cmd = list(self.app_cmd)
         self._env = dict(os.environ)
-        self._env["INSTRLIB_EXE"] = exe if exe else self.enfguard_exe
+        if not self.is_baseline:
+            self._env["INSTRLIB_EXE"] = exe if exe else self.enfguard_exe
         with Task("minitwit.start", "Preparing evaluation"):
             pass   # DB preparation is per-snapshot, handled in Scenario.initialize
 
@@ -306,14 +317,14 @@ class Application:
         with Task("minitwit.scenarios", "Building scenario list"):
             cmd = list(self._base_cmd)
             env = dict(self._env)
-            if policy and policy != "uninstrumented":
+            if not self.is_baseline and policy and policy != "uninstrumented":
                 env["INSTRLIB_FORMULA"] = f"policies/{policy}.mfotl"
                 env["INSTRLIB_SIG"] = "policies/consent.sig"
 
             scenario_names = [
                 "timeline",
                 "post_tweet",
-                "erase_tweet",
+                #"erase_tweet",
                 "right_to_info",
                 "privacy_notices",
                 "give_consent",
@@ -324,7 +335,8 @@ class Application:
             for sc_name in scenario_names:
                 for consent in CONSENT_LEVELS:
                     scenarios.append(
-                        Scenario(sc_name, cmd, self.database, policy, consent, env)
+                        Scenario(sc_name, cmd, self.database, policy, consent,
+                                 env, project_root=self._project_root)
                     )
         return scenarios
 

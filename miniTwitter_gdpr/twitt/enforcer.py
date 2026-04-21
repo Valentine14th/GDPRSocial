@@ -330,7 +330,6 @@ def activity_record_handler(*args, **kwargs):
         ActivityLog.objects.create(
             activity=str(ar[0]), property_name=str(ar[1]), value=str(ar[2]))
 
-
 def notify_erasure_handler(*args, **kwargs):
     for ne in _extract_events(args).get('NotifyErasure', []):
         print(f"[GDPR] NotifyErasure → entity={ne[0]} data={ne[1]}")

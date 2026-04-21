@@ -40,6 +40,8 @@ INSTALLED_APPS = [
     'haystack',
 ]
 
+WITH_REVIEW_THREAD = False
+
 # SILENCED_SYSTEM_CHECKS =["models.E020"]
 
 MIDDLEWARE = [

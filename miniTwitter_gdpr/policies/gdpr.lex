@@ -68,14 +68,14 @@ suppressable predicate HasPurpose
     p : purpose
 
 internal predicate CompatibleWithPurpose
-    """Data processing activity {a} is compatible with purpose {p}, taking into account ... (see Art. 6(4))"""
-    a : activity
-    p : purpose
+    """Purpose {p'} is compatible with purpose {p}, taking into account ... (see Art. 6(4))"""
+    p' : purpose
+    p  : purpose
 
 observable predicate IsCompatibleWithPurpose
-    """Data processing activity {a} is compatible with purpose {p}"""
-    a : activity
-    p : purpose
+    """Purpose {p'} is compatible with purpose {p}"""
+    p' : purpose
+    p  : purpose
 
 observable predicate IsSpecified
     """Purpose {p} is specified"""
@@ -90,8 +90,8 @@ observable predicate IsLegitimate
     p : purpose
 
 observable predicate IsArchival
-    """Activity {a} is one of the activities described in Article 89(1)"""
-    a : activity
+    """Purpose {p} is one of the purposes described in Article 89(1)"""
+    p : purpose
 
 observable predicate IsAdequate
     """Data {d} is adequate in relation to purpose {p}"""
@@ -202,8 +202,9 @@ rule "purpose_limitation"
     whenever
         DataProcessing(pr, co, a, d)
         PersonalData(d, ds)
+        HasPurpose(a, p)
     oblige
-        EXISTS c, p. CompatibleWithPurpose(a, p) AND ONCE (DataProcessing(pr, co, c, d) AND IsCollection(c, ds) AND HasPurpose(c, p))
+        ONCE (EXISTS col_pr, col_co, c, col_ds, col_p. DataProcessing(col_pr, col_co, c, d) AND IsCollection(c, col_ds) AND HasPurpose(c, col_p) AND CompatibleWithPurpose(p, col_p))
     transparently enforceable suppressing condition[0]
 
 rule "general_purpose"
@@ -214,9 +215,9 @@ rule "general_purpose"
   
 rule "archiving_purpose"
     whenever
-        IsArchival(a)
+        IsArchival(p)
     constitute
-        CompatibleWithPurpose(a, "Archiving")
+        CompatibleWithPurpose(p, "Archiving")
 
 point "c"
 
@@ -264,7 +265,7 @@ rule "temporal_storage_limitation"
 
 rule "storage_limitation_exception"
     whenever
-        IsArchival(a) AND TechnicalAndOrganisationalMeasures(a) AND JustifiesStorage(a, d)
+        EXISTS p. HasPurpose(a, p) AND IsArchival(p) AND TechnicalAndOrganisationalMeasures(a) AND JustifiesStorage(a, d)
     except
         rule "temporal_storage_limitation"
 
@@ -1469,6 +1470,7 @@ rule
         DataProcessing(pr, c, a, d)
         PersonalData(d, ds)
         HasPurpose(a, p)
+        ONCE (EXISTS co, pr'. DataProcessing(pr', c, co, d) AND IsCollection(co, ds))
         NOT ONCE (EXISTS co, pr'. DataProcessing(pr', c, co, d) AND IsCollection(co, ds) AND HasPurpose(co, p))
     oblige
         ONCE (EXISTS de, re. Inform(c, ds, de) AND Contains(de, re) AND IsNewPurpose(re, p))
@@ -1776,7 +1778,8 @@ rule
         DataProcessing(pr, c, a, d)
         PersonalData(d, ds)
         HasPurpose(a, p)
-        ONCE (EXISTS pr', co. DataProcessing(pr', c, co, d) AND IsIndirectCollection(co, d, ds) AND NOT HasPurpose(co, p))
+        ONCE (EXISTS pr', co. DataProcessing(pr', c, co, d) AND IsIndirectCollection(co, d, ds))
+        NOT ONCE (EXISTS pr', co. DataProcessing(pr', c, co, d) AND IsIndirectCollection(co, d, ds) AND HasPurpose(co, p))
     oblige
         ONCE (EXISTS de, re. Inform(c, ds, de) AND Contains(de, re) AND IsNewPurpose(re, p))
     transparently enforceable suppressing condition[0]

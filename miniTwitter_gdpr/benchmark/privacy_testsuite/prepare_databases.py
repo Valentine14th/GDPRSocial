@@ -1,40 +1,59 @@
 #!/usr/bin/env python3
 """
-Prepare reproducible SQLite database snapshots for performance benchmarking.
+Prepare reproducible database + enforcer-state snapshots for benchmarking.
 
-Creates snapshots for every combination of:
-  - users:   1, 10, 100
-  - tweets:  100, 1000, 10000
-  - consent: none, statistics, statistics+advertisement
+For the **enforced** app every tweet and consent record must be created
+through the Django views so that the enforcement monitor (enfflash)
+records the corresponding events.  Snapshots therefore include both the
+SQLite database *and* the ``enfflash.state`` file.
 
-Each snapshot is stored under  benchmark/privacy_testsuite/db_snapshots/
-with filename  db_u{U}_n{N}_c{CONSENT}.sqlite3
+Steps per (u, n, consent) combination
+--------------------------------------
+1. Start from a clean migrated DB with *u* users (inserted via SQL).
+2. Boot the enforced Django app (``manage.py runserver --noreload``).
+3. For each user, log in and POST *n/u* tweets through ``/post/twit/``.
+4. Give consent through ``/gdpr/consent/`` as required by the consent
+   level.
+5. Gracefully stop the server (SIGINT so the monitor flushes state).
+6. Copy ``db.sqlite3`` and ``enfflash.state`` into ``db_snapshots/``.
 
-Run from the project root:
+Run from anywhere:
     python3 benchmark/privacy_testsuite/prepare_databases.py
 """
 
-import itertools
 import os
 import shutil
+import signal
 import sqlite3
-import subprocess
 import sys
-import uuid
-from datetime import datetime
+import time
 from pathlib import Path
+from subprocess import Popen, PIPE, STDOUT
+import uuid
 
+import requests
 from lorem_text import lorem
+from tqdm import tqdm
 
 # ── paths ────────────────────────────────────────────────────────────────
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent  # miniTwitter_gdpr/
 SNAPSHOT_DIR = Path(__file__).resolve().parent / "db_snapshots"
-TEMPLATE_DB  = PROJECT_ROOT / "db.sqlite3"
+TEMPLATE_DB  = SNAPSHOT_DIR / "_template.sqlite3"
 MANAGE_PY    = PROJECT_ROOT / "manage.py"
+LIVE_DB      = PROJECT_ROOT / "db.sqlite3"
+STATE_FILE   = PROJECT_ROOT / "enfflash.state"
+
+ENFGUARD_EXE = str(Path.home() / "Git" / "whyenf" / "enfguard")
 
 # ── parameter space ─────────────────────────────────────────────────────
 CONFIGS        = [(1, 100), (10, 1000), (100, 10000)]   # (users, tweets)
-CONSENT_LEVELS = ["none", "statistics", "statistics_ads"]
+CONSENT_LEVELS = ["none"]#, "statistics", "statistics_ads"]
+
+# ── URLs ─────────────────────────────────────────────────────────────────
+BASE           = "http://127.0.0.1:8000"
+LOGIN_URL      = f"{BASE}/accounts/login/"
+POST_TWEET_URL = f"{BASE}/post/twit/"
+CONSENT_URL    = f"{BASE}/gdpr/consent/"
 
 PASSWORD_HASH = (
     "pbkdf2_sha256$12000$iV0sZ7R8KrVJ$"
@@ -49,133 +68,248 @@ def _random_text():
     return t
 
 
-def _create_template_db():
-    """Run migrate on a fresh DB to get the schema."""
-    template = SNAPSHOT_DIR / "_template.sqlite3"
-    if template.exists():
-        return template
+# ─────────────────────────────────────────────────────────────────────────
+#  Template: a migrated DB with empty application tables
+# ─────────────────────────────────────────────────────────────────────────
 
-    env = os.environ.copy()
-    env["DATABASE_URL"] = f"sqlite:///{template}"
-    # We run migrate using the project's manage.py but point it at a fresh DB
-    # by temporarily copying settings. Instead, we just copy the existing DB
-    # and wipe its data.
-    shutil.copy2(TEMPLATE_DB, template)
-    db = sqlite3.connect(template)
+def _create_template_db():
+    """Copy the existing DB and wipe all application data."""
+    if TEMPLATE_DB.exists():
+        print(f"  Template already exists: {TEMPLATE_DB.name}")
+        return
+    SNAPSHOT_DIR.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(LIVE_DB, TEMPLATE_DB)
+    db = sqlite3.connect(TEMPLATE_DB)
     cur = db.cursor()
-    # Get all table names
     tables = [r[0] for r in cur.execute(
-        "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE 'django_%' AND name != 'auth_permission' AND name != 'auth_group'").fetchall()]
+        "SELECT name FROM sqlite_master WHERE type='table' "
+        "AND name NOT LIKE 'sqlite_%' "
+        "AND name NOT LIKE 'django_%' "
+        "AND name != 'auth_permission' "
+        "AND name != 'auth_group'"
+    ).fetchall()]
     for t in tables:
         try:
             cur.execute(f"DELETE FROM {t}")
         except Exception:
             pass
-    # Reset sequences
-    cur.execute("DELETE FROM sqlite_sequence")
+    try:
+        cur.execute("DELETE FROM sqlite_sequence")
+    except Exception:
+        pass
     db.commit()
     db.close()
-    return template
+    print(f"  Template created: {TEMPLATE_DB.name}")
 
 
-def build_snapshot(u: int, n: int, consent: str, template_path: Path):
-    """Build one database snapshot."""
+# ─────────────────────────────────────────────────────────────────────────
+#  Server lifecycle helpers
+# ─────────────────────────────────────────────────────────────────────────
+
+def _kill_port():
+    from subprocess import run
+    run(["fuser", "-k", "8000/tcp"], stdout=PIPE, stderr=PIPE)
+    time.sleep(0.5)
+
+
+def _start_server(policy="minitwit_gdpr"):
+    """Start the enforced Django dev server, return (proc, log_fh)."""
+    _kill_port()
+
+    # Remove old state so the monitor starts fresh for this snapshot
+    if STATE_FILE.exists():
+        STATE_FILE.unlink()
+
+    env = os.environ.copy()
+    env["INSTRLIB_EXE"] = ENFGUARD_EXE
+    env["INSTRLIB_FORMULA"] = f"policies/{policy}.mfotl"
+    env["INSTRLIB_SIG"] = f"policies/{policy}.sig"
+
+    log_fh = open(SNAPSHOT_DIR / "_server.log", "w")
+    proc = Popen(
+        ["python3", str(MANAGE_PY), "runserver", "--noreload"],
+        stdin=PIPE, stdout=log_fh, stderr=STDOUT, text=True,
+        cwd=str(PROJECT_ROOT), env=env,
+    )
+    # Wait until the server is ready
+    for _ in range(30):
+        time.sleep(1)
+        try:
+            r = requests.get(LOGIN_URL, timeout=2)
+            if r.status_code == 200:
+                return proc, log_fh
+        except requests.ConnectionError:
+            pass
+    raise RuntimeError("Django server did not start within 30 s")
+
+
+def _stop_server(proc, log_fh):
+    """Stop the server so that enfflash saves its state file.
+
+    We find the enfflash child process, send it SIGTERM so it saves its
+    state file, poll until it exits, and only then terminate Django.
+    """
+    import psutil
+    try:
+        parent = psutil.Process(proc.pid)
+        children = parent.children(recursive=True)
+        enfguard_procs = [c for c in children
+                          if any(x in c.name() for x in ("enfguard", "enfflash"))
+                          or any(x in " ".join(c.cmdline()) for x in ("enfguard", "enfflash"))]
+        for ep in enfguard_procs:
+            os.kill(ep.pid, signal.SIGINT)   # SIGINT triggers state save
+        # Poll until enfflash exits (can't waitpid on grandchild)
+        for _ in range(30):
+            time.sleep(0.5)
+            if all(not ep.is_running() for ep in enfguard_procs):
+                break
+    except (psutil.NoSuchProcess, psutil.AccessDenied, ProcessLookupError):
+        pass
+
+    # Now kill Django
+    proc.terminate()
+    try:
+        proc.wait(timeout=10)
+    except Exception:
+        proc.kill()
+        proc.wait()
+    time.sleep(1)
+    log_fh.close()
+    _kill_port()
+
+
+# ─────────────────────────────────────────────────────────────────────────
+#  HTTP helpers
+# ─────────────────────────────────────────────────────────────────────────
+
+def _login(username):
+    s = requests.Session()
+    s.get(LOGIN_URL)
+    csrf = s.cookies["csrftoken"]
+    r = s.post(LOGIN_URL, data={
+        "username": username,
+        "password": "password",
+        "csrfmiddlewaretoken": csrf,
+    })
+    assert r.ok, f"Login failed for {username}: {r.status_code}"
+    return s
+
+
+def _post_tweet(session, text):
+    csrf = session.cookies["csrftoken"]
+    r = session.post(POST_TWEET_URL, data={
+        "content": text,
+        "twit_uid": str(uuid.uuid4()),
+        "csrfmiddlewaretoken": csrf,
+    }, allow_redirects=False)
+    assert r.status_code == 302, f"post_tweet failed: {r.status_code}"
+
+
+def _give_consent(session, purpose):
+    csrf = session.cookies["csrftoken"]
+    r = session.post(CONSENT_URL, data={
+        "give_consent": purpose,
+        "csrfmiddlewaretoken": csrf,
+    }, allow_redirects=False)
+    assert r.status_code == 302, f"give_consent({purpose}) failed: {r.status_code}"
+
+
+# ─────────────────────────────────────────────────────────────────────────
+#  Seed users via SQL (before starting the server)
+# ─────────────────────────────────────────────────────────────────────────
+
+def _seed_users(db_path, u):
+    db = sqlite3.connect(db_path)
+    cur = db.cursor()
+    for i in range(u):
+        cur.execute(
+            "INSERT INTO twitt_user "
+            "(username, email, password, is_superuser, is_staff, "
+            " first_name, last_name, is_active, date_joined) "
+            "VALUES (?,?,?,?,?,?,?,?,?)",
+            (f"user{i}", f"user{i}@example.com", PASSWORD_HASH,
+             0, 0, f"First{i}", f"Last{i}", 1,
+             "2023-01-01 00:00:00.000000"),
+        )
+    db.commit()
+    db.close()
+
+
+# ─────────────────────────────────────────────────────────────────────────
+#  Build one snapshot
+# ─────────────────────────────────────────────────────────────────────────
+
+def build_snapshot(u, n, consent, policy="minitwit_gdpr"):
     tag = f"u{u}_n{n}_c{consent}"
-    dest = SNAPSHOT_DIR / f"db_{tag}.sqlite3"
-    if dest.exists():
-        print(f"  [skip] {dest.name} already exists")
+    db_dest    = SNAPSHOT_DIR / f"db_{tag}.sqlite3"
+    state_dest = SNAPSHOT_DIR / f"state_{tag}.bin"
+
+    if db_dest.exists() and state_dest.exists():
+        print(f"  [skip] {tag} already exists")
         return
 
-    shutil.copy2(template_path, dest)
-    db = sqlite3.connect(dest)
-    cur = db.cursor()
+    print(f"  [{tag}] Preparing ({u} users, {n} tweets, consent={consent}) …")
 
-    # ── 1. Create users ──────────────────────────────────────────────
-    user_rows = []
-    for i in range(u):
-        user_rows.append((
-            f"user{i}",                  # username
-            f"user{i}@example.com",      # email
-            PASSWORD_HASH,               # password  (logs in with "password")
-            0,                           # is_superuser
-            0,                           # is_staff
-            f"First{i}",                 # first_name
-            f"Last{i}",                  # last_name
-            1,                           # is_active
-            "2023-01-01 00:00:00.000000" # date_joined
-        ))
-    cur.executemany(
-        "INSERT INTO twitt_user "
-        "(username, email, password, is_superuser, is_staff, "
-        " first_name, last_name, is_active, date_joined) "
-        "VALUES (?,?,?,?,?,?,?,?,?)",
-        user_rows,
-    )
-    user_ids = [r[0] for r in cur.execute("SELECT id FROM twitt_user").fetchall()]
-    assert len(user_ids) == u, f"Expected {u} users, got {len(user_ids)}"
+    # 1. Fresh DB with users
+    shutil.copy2(TEMPLATE_DB, LIVE_DB)
+    _seed_users(LIVE_DB, u)
 
-    # ── 2. Create tweets ─────────────────────────────────────────────
-    import random
-    random.seed(42)  # reproducibility
-    twit_rows = []
-    now_ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S.%f")
-    for j in range(n):
-        author_id = user_ids[j % u]
-        twit_id = str(uuid.uuid4())
-        twit_rows.append((
-            twit_id,
-            _random_text(),
-            now_ts,
-            now_ts,
-            author_id,
-            now_ts,
-            now_ts,
-            "[]",   # special_categories JSON
-        ))
-    cur.executemany(
-        "INSERT INTO twitt_twit "
-        "(id, content, posted_on, updated_on, author_id, created_at, lastmodified_at, special_categories) "
-        "VALUES (?,?,?,?,?,?,?,?)",
-        twit_rows,
-    )
-    assert cur.execute("SELECT count(*) FROM twitt_twit").fetchone()[0] == n
+    # 2. Start enforced server
+    proc, log_fh = _start_server(policy)
 
-    # ── 3. Set consent records ───────────────────────────────────────
-    if consent in ("statistics", "statistics_ads"):
-        consent_rows = []
-        for uid in user_ids:
-            consent_rows.append((uid, "statistics", "", 1, now_ts))
-        cur.executemany(
-            "INSERT INTO twitt_consentrecord "
-            "(user_id, purpose, special_category, is_active, created_at) "
-            "VALUES (?,?,?,?,?)",
-            consent_rows,
-        )
-    if consent == "statistics_ads":
-        consent_rows = []
-        for uid in user_ids:
-            consent_rows.append((uid, "personalized_ad", "", 1, now_ts))
-        cur.executemany(
-            "INSERT INTO twitt_consentrecord "
-            "(user_id, purpose, special_category, is_active, created_at) "
-            "VALUES (?,?,?,?,?)",
-            consent_rows,
-        )
+    try:
+        tweets_per_user = n // u
+        extra = n % u
 
-    db.commit()
-    db.close()
-    print(f"  [done] {dest.name}  ({u} users, {n} tweets, consent={consent})")
+        # 4. Give consent
+        if consent in ("statistics", "statistics_ads"):
+            for i in tqdm(range(u)):
+                session = _login(f"user{i}")
+                _give_consent(session, "statistics")
+            print(f"    Consent 'statistics' given for {u} users")
 
+        if consent == "statistics_ads":
+            for i in tqdm(range(u)):
+                session = _login(f"user{i}")
+                _give_consent(session, "personalized_ad")
+            print(f"    Consent 'personalized_ad' given for {u} users")
+
+
+        # 3. Log in as each user, post tweets
+        for i in tqdm(range(u)):
+            count = tweets_per_user + (1 if i < extra else 0)
+            session = _login(f"user{i}")
+            for j in tqdm(range(count)):
+                _post_tweet(session, _random_text())
+            if (i + 1) % max(1, u // 10) == 0 or i == u - 1:
+                print(f"    user{i}: {count} tweets posted")
+
+    finally:
+        # 5. Graceful shutdown → monitor flushes enfflash.state
+        _stop_server(proc, log_fh)
+
+    # 6. Save snapshot pair
+    assert LIVE_DB.exists(), "DB not found after server stop"
+    assert STATE_FILE.exists(), "enfflash.state not found after server stop"
+
+    shutil.copy2(LIVE_DB, db_dest)
+    shutil.copy2(STATE_FILE, state_dest)
+    print(f"  [{tag}] Done ✓")
+
+
+# ─────────────────────────────────────────────────────────────────────────
+#  Main
+# ─────────────────────────────────────────────────────────────────────────
 
 def main():
     SNAPSHOT_DIR.mkdir(parents=True, exist_ok=True)
     print("Creating template database …")
-    template = _create_template_db()
+    _create_template_db()
 
     combos = [(u, n, c) for (u, n) in CONFIGS for c in CONSENT_LEVELS]
-    print(f"Building {len(combos)} snapshots …")
+    print(f"\nBuilding {len(combos)} snapshots (this will take a while) …\n")
     for u, n, consent in combos:
-        build_snapshot(u, n, consent, template)
+        build_snapshot(u, n, consent)
 
     print(f"\nAll snapshots ready in {SNAPSHOT_DIR}/")
 
