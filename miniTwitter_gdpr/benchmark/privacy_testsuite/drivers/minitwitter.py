@@ -25,7 +25,8 @@ import random
 from datetime import datetime
 from pathlib import Path
 from subprocess import Popen, PIPE, STDOUT, run as sp_run
-from time import sleep
+from time import sleep, monotonic
+import uuid
 
 import requests
 from lorem_text import lorem
@@ -50,7 +51,7 @@ NOTIFICATIONS_URL = f"{BASE}/gdpr/notifications/"
 CONSENT_URL     = f"{BASE}/gdpr/consent/"
 
 # ── Constants ────────────────────────────────────────────────────────────
-CONFIGS        = [(1, 100), (10, 1000)]#, (100, 10000)]   # (users, tweets)
+CONFIGS        = [(1, 100)]#, (10, 1000), (100, 10000)]   # (users, tweets)
 CONSENT_LEVELS = ["none"]#, "statistics", "statistics_ads"]
 
 
@@ -142,7 +143,31 @@ class Scenario:
             self.proc = Popen(self.app_cmd, stdin=PIPE,
                               stdout=self._log_fh, stderr=STDOUT, text=True,
                               cwd=str(self.project_root), env=self.env)
-            sleep(3)
+            self._wait_until_ready()
+
+    def _wait_until_ready(self, timeout=60.0):
+        """Poll the login page until the server answers, so a crashed enforcer
+        (which leaves request handlers blocked forever) surfaces as a clear
+        error here instead of an indefinite hang during measurement."""
+        deadline = monotonic() + timeout
+        while monotonic() < deadline:
+            if self.proc.poll() is not None:
+                raise RuntimeError(
+                    f"Django server exited during startup (rc={self.proc.returncode}). "
+                    f"See {self.log_filename}"
+                )
+            try:
+                r = requests.get(LOGIN_URL, timeout=3)
+                if r.status_code == 200:
+                    return
+            except requests.RequestException:
+                pass  # not up yet (connection refused) or handler blocked (timeout)
+            sleep(0.5)
+        raise RuntimeError(
+            f"Django server did not become ready within {timeout:.0f}s — the "
+            f"enforcer likely failed to start (check the signature/formula pair). "
+            f"See {self.log_filename}"
+        )
 
     def continue_(self):
         """Between repeated measurements – for erase_tweet we must restore."""
@@ -213,6 +238,7 @@ class Scenario:
             txt = lorem.paragraph()[:137] + "..."
             r = s.post(POST_TWEET_URL, data={
                 "content": txt,
+                "twit_uid": str(uuid.uuid4()),  
                 "csrfmiddlewaretoken": csrf,
             }, allow_redirects=False)
             assert r.status_code == 302, f"post_tweet failed: {r.status_code}"
@@ -319,7 +345,17 @@ class Application:
             env = dict(self._env)
             if not self.is_baseline and policy and policy != "uninstrumented":
                 env["INSTRLIB_FORMULA"] = f"policies/{policy}.mfotl"
-                env["INSTRLIB_SIG"] = "policies/consent.sig"
+                # The signature must declare every predicate used by the
+                # formula. Prefer the policy's own <policy>.sig; only fall back
+                # to consent.sig for policies that don't ship a dedicated one.
+                # (Pairing e.g. minitwit_gdpr.mfotl with consent.sig makes the
+                # enforcer crash on an undeclared predicate such as `Read`,
+                # which in turn hangs every request.)
+                policy_sig = self._project_root / "policies" / f"{policy}.sig"
+                env["INSTRLIB_SIG"] = (
+                    f"policies/{policy}.sig" if policy_sig.exists()
+                    else "policies/consent.sig"
+                )
 
             scenario_names = [
                 "timeline",

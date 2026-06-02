@@ -8,3 +8,6 @@ output/
 *~
 migrations/
 logs/
+.venv
+*.zipevent_platform/benchmark/privacy_testsuite/db_snapshots_ep/_seed_*.log
+**/*.sqlite3

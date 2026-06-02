@@ -48,8 +48,7 @@ class Reporter:
     def _folder(self, root_folder):
         if self.folder is None:
             folder = os.path.join(root_folder, self.title + "_" + str(datetime.now()))
-            if not os.path.exists(folder):
-                os.mkdir(folder)
+            os.makedirs(folder, exist_ok=True)
             self.folder = folder
             return folder
         else:

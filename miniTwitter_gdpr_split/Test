@@ -1,0 +1,3 @@
+clear
+[H[2J[3J~/Git/whyenf/enfguard -formula policies/minitwit_gdpr.mfotl -sig policies/minitwit_gdpr.sig -func policies/gdpr.py -log log -state enfflash.state -label -verbose 1
+[Enforcer] @373 OK.

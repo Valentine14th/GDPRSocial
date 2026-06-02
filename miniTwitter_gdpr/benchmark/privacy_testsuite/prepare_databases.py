@@ -22,6 +22,7 @@ Run from anywhere:
 """
 
 import os
+import json
 import shutil
 import signal
 import sqlite3
@@ -59,6 +60,8 @@ PASSWORD_HASH = (
     "pbkdf2_sha256$12000$iV0sZ7R8KrVJ$"
     "xcIuLw2+ucijlFbCtpRFIy3DxlIANgGjZxJP1pa4kVo="
 )
+
+ADS_PER_USER = 2
 
 
 def _random_text():
@@ -235,6 +238,37 @@ def _seed_users(db_path, u):
     db.close()
 
 
+def _seed_ads(db_path, u, ads_per_user=ADS_PER_USER):
+    """Seed simple active ads for recommendation and impression flows."""
+    db = sqlite3.connect(db_path)
+    cur = db.cursor()
+
+    ad_count = max(1, u * ads_per_user)
+    for i in range(ad_count):
+        created_by_id = (i % u) + 1
+        title = f"Sponsored post #{i + 1}"
+        body = lorem.sentence()
+        url = f"https://example.com/ad/{i + 1}"
+        embedding = json.dumps([])
+        cur.execute(
+            "INSERT INTO twitt_ad "
+            "(title, body, url, embedding, is_active, created_by_id, created_at) "
+            "VALUES (?,?,?,?,?,?,?)",
+            (
+                title,
+                body,
+                url,
+                embedding,
+                1,
+                created_by_id,
+                "2023-01-01 00:00:00.000000",
+            ),
+        )
+
+    db.commit()
+    db.close()
+
+
 # ─────────────────────────────────────────────────────────────────────────
 #  Build one snapshot
 # ─────────────────────────────────────────────────────────────────────────
@@ -253,6 +287,7 @@ def build_snapshot(u, n, consent, policy="minitwit_gdpr"):
     # 1. Fresh DB with users
     shutil.copy2(TEMPLATE_DB, LIVE_DB)
     _seed_users(LIVE_DB, u)
+    _seed_ads(LIVE_DB, u)
 
     # 2. Start enforced server
     proc, log_fh = _start_server(policy)

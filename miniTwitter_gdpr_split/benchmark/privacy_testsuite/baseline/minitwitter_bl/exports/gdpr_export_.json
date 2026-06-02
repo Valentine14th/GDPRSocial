@@ -1,0 +1,38 @@
+{
+  "username": "franz",
+  "first_name": null,
+  "last_name": null,
+  "email": null,
+  "date_joined": "2026-04-13 10:19:16.546773+00:00",
+  "last_login": "None",
+  "twits": [
+    {
+      "id": "7190b932-83f1-4078-9aeb-5a1ccec40051",
+      "content": "test",
+      "posted_on": "2026-04-17 15:18:20.796271+00:00"
+    }
+  ],
+  "following": [],
+  "followers": [],
+  "likes_given": [],
+  "likes_received": [],
+  "replies": [],
+  "reposts": [],
+  "direct_messages_sent": [],
+  "direct_messages_received": [],
+  "consent_records": [],
+  "ad_impressions": [
+    {
+      "id": 289,
+      "ad__title": "Cats",
+      "created_at": "2026-04-17 15:16:21.584732+00:00"
+    },
+    {
+      "id": 290,
+      "ad__title": "GDPR",
+      "created_at": "2026-04-17 15:16:21.623316+00:00"
+    }
+  ],
+  "ad_clicks": [],
+  "page_visits": []
+}

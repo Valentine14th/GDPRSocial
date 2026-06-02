@@ -568,8 +568,9 @@ def _special_category_events(data_id: str, owner: str) -> list:
     """If the object identified by data_id has special categories, return IsSpecialData events."""
     evts = []
     try:
-        model_field, oid = data_id.rsplit(':', 1)
-        model_name = model_field.split('.')[0]
+        # model_field, oid = data_id.rsplit(':', 1)
+        # model_name = model_field.split('.')[0]
+        model_name, oid = data_id.split(':')
         if model_name in ('Twit', 'Reply', 'DirectMessage'):
             from twitt.models import Twit, Reply, DirectMessage
             model_map = {'Twit': Twit, 'Reply': Reply, 'DirectMessage': DirectMessage}
@@ -585,7 +586,8 @@ def _special_category_events(data_id: str, owner: str) -> list:
 
 def read_mapping(action):
     c, f, oid, caller, owner, purpose = (str(a) for a in action.args[:6])
-    did = f"{c}.{f}:{oid}"
+    # did = f"{c}.{f}:{oid}"
+    did = f"{c}:{oid}"
     evts = [Event('Read', did, owner, f"view_{c}", purpose, caller),
             Event('PersonalData', did, owner)]
     evts.extend(_special_category_events(did, owner))
@@ -594,7 +596,8 @@ def read_mapping(action):
 
 def write_mapping(action):
     c, f, oid, caller, _val, owner, purpose = (str(a) for a in action.args[:7])
-    did = f"{c}.{f}:{oid}"
+    # did = f"{c}.{f}:{oid}"
+    did = f"{c}:{oid}"
     aid = f"edit_{c}"
     evts = [Event('Write', did, owner, aid, purpose, caller),
             Event('PersonalData', did, owner)]
@@ -725,7 +728,8 @@ def input_mapping(action):
     if v == 'PostTwitView' and k == 'content':
         r = _get_request()
         tid = r.POST.get('twit_uid', _generate_id()) if r else _generate_id()
-        did = f'Twit.content:{tid}'
+        # did = f'Twit.content:{tid}'
+        did = f'Twit:{tid}'
         evts = [Event('PersonalData', did, caller)]
         from twitt.classifier import classify_text
         cats = classify_text(val)
@@ -737,7 +741,8 @@ def input_mapping(action):
 
     # ── Follow User ──
     if v == 'FollowUserView' and k == 'pk':
-        did = f'Follow.following:{caller}_{val}'
+        # did = f'Follow.following:{caller}_{val}'
+        did = f'Follow:{caller}_{val}'
         evts = [Event('PersonalData', did, caller)]
         for p in _active_purposes(caller):
             evts.append(Event('Collect', 'follow', did, caller, p))
