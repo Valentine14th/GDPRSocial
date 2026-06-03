@@ -5,9 +5,33 @@ from subprocess import Popen, PIPE, STDOUT
 from threading import Thread, Event
 from time import time, sleep
 import datetime
+import os
 import re
 import json
+import sys
+import sysconfig
 from typing import Any, List, Dict, Set, Tuple, Union
+
+
+def _find_libpython() -> str | None:
+    ldlib = sysconfig.get_config_var('LDLIBRARY')
+    libdir = sysconfig.get_config_var('LIBDIR')
+    if ldlib and libdir:
+        candidate = os.path.join(libdir, ldlib)
+        if os.path.exists(candidate):
+            return candidate
+    prefix = sys.prefix
+    for name in (f'libpython{sys.version_info.major}.{sys.version_info.minor}.so.1.0',
+                 f'libpython{sys.version_info.major}.{sys.version_info.minor}.so',
+                 f'libpython{sys.version_info.major}.{sys.version_info.minor}m.so.1.0',
+                 f'libpython{sys.version_info.major}.{sys.version_info.minor}m.so'):
+        candidate = os.path.join(prefix, 'lib', name)
+        if os.path.exists(candidate):
+            return candidate
+    return None
+
+
+_LIBPYTHON_PATH: str | None = _find_libpython()
 
 from instrlib.timer import Timer
 from instrlib.pep import PEP
@@ -68,7 +92,14 @@ class PDP(ABC):
         cmd = self.command()
 
         print(' '.join(cmd))
-        self.ocaml_proc    = Popen(cmd, stdin=PIPE, stdout=PIPE, stderr=STDOUT)
+        clean_env = {k: v for k, v in os.environ.items()
+                     if k not in ('PYTHONHOME', 'PYTHONPATH', 'PYTHONSTARTUP',
+                                  'VIRTUAL_ENV', 'PYTHONEXECUTABLE')}
+        if _LIBPYTHON_PATH:
+            existing = clean_env.get('LD_PRELOAD', '')
+            clean_env['LD_PRELOAD'] = (f"{_LIBPYTHON_PATH}:{existing}"
+                                       if existing else _LIBPYTHON_PATH)
+        self.ocaml_proc    = Popen(cmd, stdin=PIPE, stdout=PIPE, stderr=STDOUT, env=clean_env)
 
         self.timer_thread  = Thread(target=self.run_timer_thread)
         self.writer_thread = Thread(target=self.run_writer_thread)
@@ -194,8 +225,10 @@ def writer(enforcer : PDP, log_file : Union[str, None]) -> None:
         event : TimedTuple = enforcer.write_prio.get()
         tsp = event.tsp
         (flag, innerqueue, stm) = event.event_tuple
+        batch_id = event.batch_id
         if event.expects_response:
-            enforcer.read_queue.put(TimedTuple(tsp, (flag, innerqueue, stm)))
+            enforcer.read_queue.put(TimedTuple(tsp, (flag, innerqueue, stm),
+                                               batch_id=batch_id))
         assert enforcer.ocaml_proc is not None
         if enforcer.ocaml_proc.poll() is None:
             try:
@@ -205,7 +238,8 @@ def writer(enforcer : PDP, log_file : Union[str, None]) -> None:
                 assert enforcer.ocaml_proc.stdin is not None
                 enforcer.ocaml_proc.stdin.write(stm)
                 enforcer.ocaml_proc.stdin.flush()
-                _print("writer", enforcer.name, f"Sent to enforcer: {stm.decode()}")
+                batch_tag = f" [batch={batch_id}]" if batch_id else ""
+                _print("writer", enforcer.name, f"Sent{batch_tag}: {stm.decode()}")
             except Exception as e:
                 _print("writer", enforcer.name, f"Error: {e}")
     _print("writer", enforcer.name, "Terminated")
@@ -235,10 +269,11 @@ def reader(enforcer : PDP) -> None:
             assert enforcer.ocaml_proc.stdout is not None
             msg = getstm(enforcer.ocaml_proc)
             if msg is not None:
-                _print("reader", enforcer.name, f"Received from enforcer: {msg}")
                 event = enforcer.read_queue.get()
                 (flag, innerqueue, order_msg) = event.event_tuple
-                _print("reader", enforcer.name, f"Matching request: {order_msg.decode()}")
+                batch_id = event.batch_id
+                batch_tag = f" [batch={batch_id}]" if batch_id else ""
+                _print("reader", enforcer.name, f"Received{batch_tag}: {msg}")
                 small_queue : Queue = Queue()
                 small_queue.put(msg)
                 innerqueue.put(small_queue)

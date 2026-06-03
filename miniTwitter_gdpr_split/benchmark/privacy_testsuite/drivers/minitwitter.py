@@ -117,16 +117,14 @@ class Scenario:
             stale.unlink()
 
         if _split_dir(self.policy) is not None:
-            # Split enforcement: restore one state file per enforcer.
             state_dir = self._state_snapshot_dir()
-            if state_dir.is_dir():
-                for sf in state_dir.iterdir():
-                    shutil.copy2(sf, self.project_root / sf.name)
+            assert state_dir.is_dir(), f"Split state snapshot not found: {state_dir}"
+            for sf in state_dir.iterdir():
+                shutil.copy2(sf, self.project_root / sf.name)
         else:
-            # Single enforcer: restore the monolithic state file if present.
             state_src = self._state_snapshot_path()
-            if state_src.exists():
-                shutil.copy2(state_src, state_dst)
+            assert state_src.exists(), f"Single-enforcer state snapshot not found: {state_src}"
+            shutil.copy2(state_src, state_dst)
 
     def _user_session(self, i):
         session = requests.Session()
@@ -328,10 +326,9 @@ class Scenario:
 
 class Application:
 
-    app_cmd  = ["python3", "manage.py", "runserver", "127.0.0.1:8000", "--noreload"]
+    app_cmd  = [str(_PROJECT_ROOT / ".venv" / "bin" / "python"), "manage.py", "runserver", "127.0.0.1:8000", "--noreload"]
 
-    # Default enforcer path matching the project Makefile (ENFGUARD ?= ~/Git/whyenf/enfguard)
-    enfguard_exe = str(Path.home() / "Git" / "whyenf" / "enfguard")
+    enfguard_exe = str(_PROJECT_ROOT / "enfguard")
 
     def start(self, policy, exe):
         self.policy = policy
@@ -362,7 +359,7 @@ class Application:
                     env["INSTRLIB_SPLIT_DIR"] = split_dir
                 else:
                     env["INSTRLIB_FORMULA"] = f"policies/{policy}.mfotl"
-                    env["INSTRLIB_SIG"] = "policies/consent.sig"
+                    env["INSTRLIB_SIG"] = f"policies/{policy}.sig"
 
             scenario_names = [
                 "timeline",

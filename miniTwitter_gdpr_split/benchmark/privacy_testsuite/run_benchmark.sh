@@ -37,13 +37,13 @@ echo "Using enforcer binary: ${EXE}"
 echo "══════════════════════════════════════════════════════════"
 echo "  Step 1 – Preparing database snapshots"
 echo "══════════════════════════════════════════════════════════"
-python3 benchmark/privacy_testsuite/prepare_databases.py --policy "${POLICY}"
+.venv/bin/python benchmark/privacy_testsuite/prepare_databases.py --policy "${POLICY}" --exe "${EXE}"
 
 echo ""
 echo "══════════════════════════════════════════════════════════"
 echo "  Step 2 – Running benchmark  (policy=${POLICY})"
 echo "══════════════════════════════════════════════════════════"
-python3 benchmark/privacy_testsuite/privacy_test.py minitwitter \
+.venv/bin/python benchmark/privacy_testsuite/privacy_test.py minitwitter \
     -f "${OUTPUT_DIR}" \
     -p "${POLICY}" \
     -e "${EXE}"

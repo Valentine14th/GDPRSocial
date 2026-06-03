@@ -243,7 +243,8 @@ class MultiLogger(BaseLogger):
         super().__init__(pep, schema, cache_timeout)
         self.multi_pdp : MultiPDP = multi_pdp
         self.multi_pdp.pep = pep
-        
+        self._batch_counter : int = 0
+
         # Per-enforcer state
         self.enforcers_state : Dict[str, Dict] = {}
         for name, pdp in self.multi_pdp.get_all_enforcers():
@@ -282,37 +283,37 @@ class MultiLogger(BaseLogger):
         """
         ts = time()
         events = list(set(events))
-        
-        # Check cache (use first enforcer's cache for simplicity)
+
         if self.enforcers_state and random() < 0.01:
             self.clean_cache()
-        
+
         self.check_type(events)
-        
-        # Broadcast to all enforcers in parallel
+
+        self._batch_counter += 1
+        batch_id = str(self._batch_counter)
+
         enf_queues : Dict[str, Queue] = {}
         enf_events : Dict[str, threading.Event] = {}
-        
+
         for name, pdp in self.multi_pdp.get_all_enforcers():
-            # Filter events based on this enforcer's signature file
-            filtered_events = [event for event in events if pdp.accepts_event(event.name)]
-            
-            # Skip if no events for this enforcer
+            filtered_events = [e for e in events if pdp.accepts_event(e.name)]
+
             if not filtered_events:
                 continue
-            
+
             all_events = ' '.join(map(str, filtered_events))
-            
+
             state = self.enforcers_state[name]
             singleQueue = Queue()
             enf_queues[name] = singleQueue
-            
+
             with state['timer'].current_time_lock:
                 stm = pdp.ts_bytes(all_events, state['timer'].current_time, flag_q)
                 tsp = state['timer'].current_time
                 event_flag = threading.Event()
                 enf_events[name] = event_flag
-                item = TimedTuple(tsp + 0.1, (event_flag, singleQueue, stm))
+                item = TimedTuple(tsp + 0.1, (event_flag, singleQueue, stm),
+                                  batch_id=batch_id)
                 state['write_prio'].put(item)
         
         # Wait for all enforcers to respond

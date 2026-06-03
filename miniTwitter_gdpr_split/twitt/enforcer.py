@@ -547,10 +547,21 @@ def _build_split_pdp() -> MultiPDP:
     return multi_pdp
 
 
+def _build_single_pdp() -> MultiPDP:
+    """Wrap the single monolithic enforcer in a MultiPDP so both modes share
+    the same MultiPDP / MultiLogger code path."""
+    multi_pdp = MultiPDP(log_file=INSTRLIB_LOG)
+    multi_pdp.add_enforcer(
+        'enforcer', INSTRLIB_EXE, INSTRLIB_SIG, INSTRLIB_FORMULA,
+        func=INSTRLIB_FUNC, state_file=INSTRLIB_STATE,
+    )
+    return multi_pdp
+
+
 if INSTRLIB_SPLIT:
     pdp = _build_split_pdp()
 else:
-    pdp = EnfGuard(INSTRLIB_EXE, INSTRLIB_SIG, INSTRLIB_FORMULA, log_file=INSTRLIB_LOG, func=INSTRLIB_FUNC, state_file=INSTRLIB_STATE)
+    pdp = _build_single_pdp()
 
 
 # =========================================================================
@@ -863,7 +874,4 @@ pep = PEP(
 #  LOGGER
 # =========================================================================
 
-if INSTRLIB_SPLIT:
-    logger = MultiLogger(pep, schema, pdp)
-else:
-    logger = Logger(pep, schema, pdp)
+logger = MultiLogger(pep, schema, pdp)

@@ -52,10 +52,10 @@ MANAGE_PY    = PROJECT_ROOT / "manage.py"
 LIVE_DB      = PROJECT_ROOT / "db.sqlite3"
 STATE_FILE   = PROJECT_ROOT / "enfflash.state"
 
-ENFGUARD_EXE = str(Path.home() / "Git" / "whyenf" / "enfguard")
+ENFGUARD_EXE = str(PROJECT_ROOT / "enfguard")
 
 # ── parameter space ─────────────────────────────────────────────────────
-CONFIGS        = [(1, 100)]#, (10, 1000), (100, 10000)]   # (users, tweets)
+CONFIGS        = [(10, 1000)]#, (100, 10000)]   # (users, tweets)
 CONSENT_LEVELS = ["none"]#, "statistics", "statistics_ads"]
 
 # ── URLs ─────────────────────────────────────────────────────────────────
@@ -164,7 +164,7 @@ def _start_server(policy="minitwit_gdpr", split_dir=None):
 
     log_fh = open(SNAPSHOT_DIR / "_server.log", "w")
     proc = Popen(
-        ["python3", str(MANAGE_PY), "runserver", "--noreload"],
+        [str(PROJECT_ROOT / ".venv" / "bin" / "python"), str(MANAGE_PY), "runserver", "--noreload"],
         stdin=PIPE, stdout=log_fh, stderr=STDOUT, text=True,
         cwd=str(PROJECT_ROOT), env=env,
     )
@@ -398,7 +398,14 @@ def main():
         help="Policy used to generate enforcer state. Use 'split' (or "
              "'split:<dir>') to prepare snapshots for parallel enforcement.",
     )
+    parser.add_argument(
+        "--exe", default=None,
+        help="Path to the enfguard binary (overrides the built-in default).",
+    )
     args = parser.parse_args()
+    if args.exe:
+        global ENFGUARD_EXE
+        ENFGUARD_EXE = args.exe
 
     split_dir = _split_dir(args.policy)
     # Single-enforcer snapshots have always been generated with the full
