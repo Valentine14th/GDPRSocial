@@ -5,6 +5,18 @@ import threading
 from time import time
 from typing import Tuple, List, Set, Union, Dict, Any
 
+
+class _TimedEvent(threading.Event):
+    """threading.Event that records the wall-clock time when set() is called."""
+
+    def __init__(self):
+        super().__init__()
+        self.set_time: float = 0.0
+
+    def set(self):
+        self.set_time = time()
+        super().set()
+
 from instrlib.pdp import PDP
 from instrlib.event import *
 from instrlib.pep import PEP
@@ -293,7 +305,8 @@ class MultiLogger(BaseLogger):
         batch_id = str(self._batch_counter)
 
         enf_queues : Dict[str, Queue] = {}
-        enf_events : Dict[str, threading.Event] = {}
+        enf_events : Dict[str, _TimedEvent] = {}
+        enf_submit_times : Dict[str, float] = {}
 
         for name, pdp in self.multi_pdp.get_all_enforcers():
             filtered_events = [e for e in events if pdp.accepts_event(e.name)]
@@ -310,15 +323,23 @@ class MultiLogger(BaseLogger):
             with state['timer'].current_time_lock:
                 stm = pdp.ts_bytes(all_events, state['timer'].current_time, flag_q)
                 tsp = state['timer'].current_time
-                event_flag = threading.Event()
+                event_flag = _TimedEvent()
                 enf_events[name] = event_flag
+                enf_submit_times[name] = time()
                 item = TimedTuple(tsp + 0.1, (event_flag, singleQueue, stm),
                                   batch_id=batch_id)
                 state['write_prio'].put(item)
-        
+
         # Wait for all enforcers to respond
         for name, event_flag in enf_events.items():
             event_flag.wait()
+
+        # Log per-enforcer latencies (time from submission to enforcer's set() call)
+        parts = [f"batch={batch_id}"]
+        for name, event_flag in enf_events.items():
+            elapsed_ms = (event_flag.set_time - enf_submit_times[name]) * 1000
+            parts.append(f"{name}={elapsed_ms:.2f}ms")
+        print(f"[MultiLogger] enforcer latencies: {', '.join(parts)}")
         
         # Aggregate responses using OR logic
         self._reset()
