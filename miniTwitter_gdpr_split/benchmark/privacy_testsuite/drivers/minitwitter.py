@@ -26,7 +26,8 @@ import random
 from datetime import datetime
 from pathlib import Path
 from subprocess import Popen, PIPE, STDOUT, run as sp_run
-from time import sleep
+import socket
+from time import sleep, time as _time
 import uuid
 
 import requests
@@ -52,7 +53,7 @@ NOTIFICATIONS_URL = f"{BASE}/gdpr/notifications/"
 CONSENT_URL     = f"{BASE}/gdpr/consent/"
 
 # ── Constants ────────────────────────────────────────────────────────────
-CONFIGS        = [(1, 100)]#, (10, 1000), (100, 10000)]   # (users, tweets)
+CONFIGS        = [(10, 1000)]#, (10, 1000), (100, 10000)]   # (users, tweets)
 CONSENT_LEVELS = ["none"]#, "statistics", "statistics_ads"]
 
 
@@ -175,7 +176,18 @@ class Scenario:
             self.proc = Popen(self.app_cmd, stdin=PIPE,
                               stdout=self._log_fh, stderr=STDOUT, text=True,
                               cwd=str(self.project_root), env=self.env)
-            sleep(3)
+            # Poll until Django is accepting connections (up to 30 s)
+            deadline = _time() + 30
+            while _time() < deadline:
+                if self.proc.poll() is not None:
+                    raise RuntimeError("Django process exited during startup")
+                try:
+                    with socket.create_connection(("127.0.0.1", 8000), timeout=0.5):
+                        break
+                except OSError:
+                    sleep(0.5)
+            else:
+                raise RuntimeError("Django did not start within 30 s")
 
     def continue_(self):
         """Between repeated measurements – for erase_tweet we must restore."""
